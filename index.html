@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shard Market Finder v0.3.1</title>
+<style>
+:root{color-scheme:dark;--bg:#080d16;--panel:#111a2b;--navy:#1b2b49;--blue:#2b5687;--line:#30486b;--text:#f4f7fc;--muted:#afbdd1;--green:#78d6a1;--amber:#f0c879}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 12% 0%,#1b3557,#080d16 44%,#05080e);color:var(--text);font:15px/1.5 Arial,sans-serif}
+header{padding:28px max(20px,calc((100vw - 1400px)/2));background:linear-gradient(135deg,#2b568766,#080d16ee);border-bottom:1px solid var(--line)}
+h1{margin:0 0 5px;font-size:clamp(24px,4vw,34px)}h2{font-size:18px;margin:0 0 13px}.sub,.muted,.note{color:var(--muted)}
+main{max-width:1400px;margin:auto;padding:22px 20px 45px}.toolbar,.filters,.stats,.content{display:grid;gap:14px}
+.toolbar{grid-template-columns:1.5fr auto auto;align-items:end}.filters{grid-template-columns:repeat(4,minmax(140px,1fr));margin:16px 0}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin:18px 0}.panel,.stat{background:linear-gradient(145deg,#1b2b49f0,#0e1624f5);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 8px 24px #0003}
+.stat .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}.stat .v{font-size:24px;font-weight:bold;margin-top:4px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}input,select,button{width:100%;padding:10px 12px;border:1px solid #405675;border-radius:9px;background:#0b1422;color:var(--text);font:inherit}
+button{width:auto;min-width:120px;cursor:pointer;font-weight:bold;background:linear-gradient(135deg,#2b5687,#111a2b)}button:hover{filter:brightness(1.18)}button:disabled{opacity:.5}
+.status{font-size:13px;color:var(--muted);margin:10px 0}.status.error{color:#ef9999}.status.ok{color:var(--green)}
+.content{grid-template-columns:minmax(0,1fr) 330px;align-items:start}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px}
+table{width:100%;min-width:950px;border-collapse:collapse;background:#0d1625}th,td{padding:11px 12px;text-align:right;border-bottom:1px solid #26364e;white-space:nowrap}
+th{position:sticky;top:0;background:#172943;color:#c8d8ed;font-size:11px;text-transform:uppercase;z-index:1}th:first-child,td:first-child{text-align:left}
+tbody tr{cursor:pointer}tbody tr:hover{background:#1b2b49}tbody tr.selected{background:#203c61}.name{font-weight:bold}.pill{display:inline-block;border-radius:99px;background:#263d5c;padding:2px 8px;font-size:11px}
+.score{color:var(--green);font-weight:bold}.provisional{color:var(--amber)}.legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin:7px 0}
+.empty{text-align:center;color:var(--muted);padding:25px}.detail p{margin:8px 0}.detail strong{color:#d8e8fb}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mini{background:#0b1422;border:1px solid var(--line);padding:9px;border-radius:8px}.mini small{display:block;color:var(--muted)}
+canvas{width:100%;height:150px;background:#0a1320;border:1px solid var(--line);border-radius:8px;margin-top:10px}
+.note{font-size:12px;line-height:1.55}footer{max-width:1400px;margin:auto;padding:0 20px 30px;color:var(--muted);font-size:12px}
+@media(max-width:950px){.content{grid-template-columns:1fr}.toolbar{grid-template-columns:1fr 1fr}.toolbar>div:first-child{grid-column:1/-1}.stats{grid-template-columns:repeat(2,1fr)}.filters{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){main{padding:14px 10px 35px}.stats{gap:8px}.stat{padding:12px}.stat .v{font-size:19px}.filters{gap:9px}}
+</style>
+</head>
+<body>
+<header><h1>Shard Market Finder <span class="pill">v0.3.1</span></h1><div class="sub">Find potentially undervalued Hypixel SkyBlock shards for patient buy-order accumulation and holding. Research only — this page never places orders.</div></header>
+<main>
+<section class="toolbar">
+<div><label for="search">Search shard</label><input id="search" placeholder="Search shard name or product ID…"></div>
+<button id="refresh">Refresh now</button>
+<div class="panel" style="padding:9px 12px"><div class="muted" style="font-size:11px">AUTO REFRESH</div><strong>Every 30 seconds</strong><div id="updated" class="muted" style="font-size:11px">Waiting for data…</div></div>
+</section>
+<section class="stats">
+<div class="stat"><div class="k">Eligible shards</div><div class="v" id="count">—</div></div>
+<div class="stat"><div class="k">Best opportunity score</div><div class="v" id="topScore">—</div></div>
+<div class="stat"><div class="k">Lowest current bid</div><div class="v" id="cheapest">—</div></div>
+<div class="stat"><div class="k">With 7-day history</div><div class="v" id="historyCount">—</div></div>
+</section>
+<section class="filters">
+<div><label for="sort">Sort by</label><select id="sort"><option value="score">Opportunity score (default)</option><option value="discount">Most below 7-day average</option><option value="bid">Lowest current buy-order bid</option><option value="low">Lowest observed 7-day bid</option><option value="volume">Highest weekly trade volume</option><option value="spread">Largest bid/ask spread</option><option value="name">Name (A–Z)</option></select></div>
+<div><label for="minVolume">Minimum weekly trade volume</label><input id="minVolume" type="number" min="0" value="0"></div>
+<div><label for="quantity">Target order quantity</label><input id="quantity" type="number" min="1" step="1" value="64"></div>
+<div><label for="historySelect">History chart</label><select id="historySelect"><option value="">Select a shard from the table</option></select></div>
+</section>
+<div id="status" class="status">Connecting to the Hypixel Bazaar API…</div>
+<section class="content">
+<div class="panel"><h2>Shard opportunities</h2><div class="legend"><span>Buy-order price = highest existing bid</span><span>Sell-offer price = cheapest existing offer</span><span>History is collected locally while open</span></div>
+<div class="table-wrap"><table><thead><tr><th>Shard</th><th>Score</th><th>Highest buy-order price</th><th>Cheapest sell-offer price</th><th>Spread</th><th>7d avg bid</th><th>Below avg</th><th>7d low / high</th><th>Weekly trades</th><th>Buy-order volume</th><th>Cost @ qty</th></tr></thead><tbody id="rows"><tr><td colspan="11" class="empty">Loading Bazaar data…</td></tr></tbody></table></div></div>
+<aside class="panel detail" id="detailPanel"><h2>Selected shard</h2><div class="empty">Select a shard to inspect its history and estimated order cost.</div></aside>
+</section>
+<section class="panel" style="margin-top:16px"><h2>How the finder evaluates shards</h2>
+<p class="note"><strong>Buy-order bid:</strong> highest price in API <code>sell_summary</code> (orders from players wanting to buy). <strong>Sell offer:</strong> lowest price in <code>buy_summary</code> (offers from players wanting to sell). These are opposite sides of the order book.</p>
+<p class="note"><strong>Opportunity score:</strong> heuristic from 0–100. It favors a current bid below this browser’s observed seven-day average, then considers weekly traded volume and spread quality. It is not a prediction or guarantee, and sparse history can mislead.</p>
+<p class="note"><strong>Historical data:</strong> the API supplies current order-book data and rolling weekly activity, not a complete historical price series. This page stores bid observations in this browser only. The seven-day figures are provisional until enough time passes; closing the page, browser cleanup, or background-tab throttling can leave gaps. Data is not uploaded.</p>
+<p class="note"><strong>Filters:</strong> only product IDs containing <code>SHARD</code> are included; Prismarine and Enchanted Prismarine Shards are excluded. Estimates only: no account connection and no order placement.</p>
+</section>
+</main>
+<footer>Data source: public Hypixel SkyBlock Bazaar API. Refresh every 30 seconds. History is stored locally in browser localStorage.</footer>
+<script>
+(() => {
+"use strict";
+const API="https://api.hypixel.net/v2/skyblock/bazaar", KEY="skyblockShardMarketHistory_v3", WEEK=7*24*60*60*1000;
+const $=id=>document.getElementById(id);let products=[],selectedId="",history=loadHistory(),busy=false;
+function loadHistory(){try{const v=JSON.parse(localStorage.getItem(KEY)||"{}");return v&&typeof v==="object"?v:{}}catch{return {}}}
+function saveHistory(){try{localStorage.setItem(KEY,JSON.stringify(history))}catch{setStatus("Could not save local history; browser storage may be full or disabled.","error")}}
+function isWantedShardId(id){const s=String(id||"").toUpperCase();return s.includes("SHARD")&&!s.includes("PRISMARINE")}
+function bestBid(p){const a=Array.isArray(p.sell_summary)?p.sell_summary:[];return a.length?a.reduce((x,y)=>Number(y.pricePerUnit)>Number(x.pricePerUnit)?y:x):null}
+function bestAsk(p){const a=Array.isArray(p.buy_summary)?p.buy_summary:[];return a.length?a.reduce((x,y)=>Number(y.pricePerUnit)<Number(x.pricePerUnit)?y:x):null}
+function n(v,d=0){const x=Number(v);return Number.isFinite(x)?x:d}
+function money(v){return Number.isFinite(v)?v.toLocaleString(undefined,{maximumFractionDigits:2}):"—"}
+function compact(v){return Number.isFinite(v)?Intl.NumberFormat(undefined,{notation:"compact",maximumFractionDigits:1}).format(v):"—"}
+function getHistory(id){const cutoff=Date.now()-WEEK;return(Array.isArray(history[id])?history[id]:[]).filter(x=>x&&Number.isFinite(x.t)&&Number.isFinite(x.p)&&x.t>=cutoff).sort((a,b)=>a.t-b.t)}
+function record(id,bid){if(!(bid>0))return;const now=Date.now(),a=getHistory(id);if(!a.length||now-a[a.length-1].t>=20000)a.push({t:now,p:bid});history[id]=a.filter(x=>x.t>=now-WEEK)}
+function stats(id){const arr=getHistory(id);if(!arr.length)return{arr,avg:null,low:null,high:null};const v=arr.map(x=>x.p);return{arr,avg:v.reduce((a,b)=>a+b,0)/v.length,low:Math.min(...v),high:Math.max(...v)}}
+function weekly(q){return n(q.buyMovingWeek)+n(q.sellMovingWeek)}
+function score(p){const h=stats(p.id);if(h.arr.length<2||!(h.avg>0)||!(p.bid>0))return{score:null,discount:null,history:h};const discount=(h.avg-p.bid)/h.avg;const value=Math.max(0,Math.min(65,discount*180));const liquidity=Math.min(25,Math.log10(1+Math.max(0,p.weeklyTrades))*5);const spreadPct=p.ask>0?Math.max(0,(p.ask-p.bid)/p.ask):1;const spread=p.ask>0&&p.ask>=p.bid?Math.max(0,10-spreadPct*100):0;return{score:Math.round(value+liquidity+spread),discount,history:h}}
+function setStatus(t,c=""){$("status").textContent=t;$("status").className="status "+c}
+function build(data){const list=[];for(const[id,p]of Object.entries(data.products||{})){if(!isWantedShardId(id))continue;const b=bestBid(p),a=bestAsk(p),bid=b?n(b.pricePerUnit):0,ask=a?n(a.pricePerUnit):0,q=p.quick_status||{};if(bid>0)record(id,bid);list.push({id,name:id.replaceAll("_"," ").toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()),bid,ask,spread:bid>0&&ask>0?ask-bid:null,weeklyTrades:weekly(q),buyVolume:n(q.buyVolume)})}saveHistory();return list}
+function sortList(a){const mode=$("sort").value;return a.sort((x,y)=>{const sx=score(x),sy=score(y);if(mode==="score")return(sy.score??-1)-(sx.score??-1)||(sy.discount??-Infinity)-(sx.discount??-Infinity);if(mode==="discount")return(sy.discount??-Infinity)-(sx.discount??-Infinity);if(mode==="bid")return x.bid-y.bid;if(mode==="low")return(sx.history.low??Infinity)-(sy.history.low??Infinity);if(mode==="volume")return y.weeklyTrades-x.weeklyTrades;if(mode==="spread")return(y.spread??-Infinity)-(x.spread??-Infinity);return x.name.localeCompare(y.name)})}
+function render(){const q=$("search").value.trim().toLowerCase(),min=Math.max(0,n($("minVolume").value)),qty=Math.max(1,Math.floor(n($("quantity").value,1)));let list=sortList(products.filter(p=>(p.name.toLowerCase().includes(q)||p.id.toLowerCase().includes(q))&&p.weeklyTrades>=min));
+$("count").textContent=products.length.toLocaleString();const scores=products.map(p=>score(p).score).filter(x=>x!==null);$("topScore").textContent=scores.length?Math.max(...scores)+"/100":"—";const bids=products.filter(p=>p.bid>0);$("cheapest").textContent=bids.length?money(Math.min(...bids.map(p=>p.bid))):"—";$("historyCount").textContent=products.filter(p=>getHistory(p.id).length>=2).length;
+if(!list.length){$("rows").innerHTML='<tr><td colspan="11" class="empty">No shards match these filters.</td></tr>';return}
+$("rows").innerHTML=list.map(p=>{const s=score(p),h=s.history;const below=s.discount===null?"—":(s.discount*100).toFixed(1)+"%",range=h.low===null?"—":money(h.low)+" / "+money(h.high),sc=s.score===null?'<span class="provisional">Collecting</span>':`<span class="score">${s.score}</span>`;return `<tr class="${p.id===selectedId?"selected":""}" data-id="${esc(p.id)}"><td><b>${esc(p.name)}</b><div class="muted" style="font-size:10px">${esc(p.id)}</div></td><td>${sc}</td><td>${p.bid?money(p.bid):"—"}</td><td>${p.ask?money(p.ask):"—"}</td><td>${p.spread===null?"—":money(p.spread)}</td><td>${h.avg===null?"—":money(h.avg)}</td><td>${below}</td><td>${range}</td><td>${compact(p.weeklyTrades)}</td><td>${compact(p.buyVolume)}</td><td>${p.bid?money(p.bid*qty):"—"}</td></tr>`}).join("");
+$("rows").querySelectorAll("tr[data-id]").forEach(tr=>tr.addEventListener("click",()=>select(tr.dataset.id)));updateHistorySelect();if(selectedId&&products.some(p=>p.id===selectedId))detail(selectedId)}
+function updateHistorySelect(){const el=$("historySelect"),old=el.value;el.innerHTML='<option value="">Select a shard from the table</option>'+products.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");if(products.some(p=>p.id===old))el.value=old;else if(products.some(p=>p.id===selectedId))el.value=selectedId}
+function select(id){selectedId=id;$("historySelect").value=id;render();detail(id)}
+function detail(id){const p=products.find(x=>x.id===id);if(!p)return;const s=score(p),h=s.history,qty=Math.max(1,Math.floor(n($("quantity").value,1))),d=s.discount===null?null:s.discount*100;
+$("detailPanel").innerHTML=`<h2>${esc(p.name)}</h2><div class="muted" style="font-size:11px">${esc(p.id)}</div><div class="detail-grid" style="margin-top:12px"><div class="mini"><small>Highest buy-order price</small><strong>${p.bid?money(p.bid):"No bid"}</strong></div><div class="mini"><small>Cheapest sell-offer price</small><strong>${p.ask?money(p.ask):"No ask"}</strong></div><div class="mini"><small>Opportunity score</small><strong>${s.score===null?"Collecting history":s.score+"/100"}</strong></div><div class="mini"><small>Estimated cost</small><strong>${p.bid?money(p.bid*qty):"—"}</strong></div></div><p><strong>Target quantity:</strong> ${qty.toLocaleString()} shards</p><p><strong>Observed 7-day average bid:</strong> ${h.avg===null?"Not enough data":money(h.avg)}</p><p><strong>Current bid vs average:</strong> ${d===null?"Not available":(d>=0?d.toFixed(1)+"% below":Math.abs(d).toFixed(1)+"% above")}</p><p><strong>Observed low / high:</strong> ${h.low===null?"—":money(h.low)+" / "+money(h.high)}</p><p><strong>Weekly trades:</strong> ${compact(p.weeklyTrades)} units</p><p><strong>Current buy-order volume:</strong> ${compact(p.buyVolume)} units</p><p><strong>History samples:</strong> ${h.arr.length} — provisional until enough observations accumulate</p><canvas id="historyChart" width="600" height="180"></canvas><p class="note">Score: up to 65 points for a bid below your observed average, 25 for weekly liquidity, and 10 for spread quality. Fewer than two observations means no score. This is a sorting aid, not a forecast.</p>`;chart(h.arr)}
+function chart(arr){const c=$("historyChart");if(!c)return;const ctx=c.getContext("2d"),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.fillStyle="#0a1320";ctx.fillRect(0,0,w,h);if(arr.length<2){ctx.fillStyle="#afbdd1";ctx.font="14px Arial";ctx.fillText("Waiting for more local price observations…",18,90);return}const v=arr.map(x=>x.p),lo=Math.min(...v),hi=Math.max(...v),span=hi-lo||Math.max(1,hi*.02),pad=24,step=(w-2*pad)/(arr.length-1);ctx.strokeStyle="#30486b";for(let i=0;i<4;i++){const y=pad+i*(h-2*pad)/3;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(w-pad,y);ctx.stroke()}ctx.strokeStyle="#6da9e5";ctx.lineWidth=2;ctx.beginPath();arr.forEach((pt,i)=>{const x=pad+i*step,y=h-pad-(pt.p-lo)/span*(h-2*pad);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();ctx.fillStyle="#d7e7fa";ctx.font="12px Arial";ctx.fillText(money(hi),pad,14);ctx.fillText(money(lo),pad,h-6)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function refresh(){if(busy)return;busy=true;$("refresh").disabled=true;try{const r=await fetch(API,{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);const data=await r.json();if(!data.success||!data.products)throw Error(data.cause||"Unexpected API response");products=build(data);$("updated").textContent="Updated "+new Date().toLocaleTimeString();setStatus(`Loaded ${products.length} eligible shards.`, "ok");render()}catch(e){setStatus("Could not load Bazaar data: "+e.message+". Check connection and retry.","error");$("updated").textContent="Refresh failed"}finally{busy=false;$("refresh").disabled=false}}
+$("refresh").addEventListener("click",refresh);["search","sort","minVolume","quantity"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",render));$("historySelect").addEventListener("change",e=>{if(e.target.value)select(e.target.value)});refresh();setInterval(refresh,30000);
+})();
+</script>
+</body>
+</html>
