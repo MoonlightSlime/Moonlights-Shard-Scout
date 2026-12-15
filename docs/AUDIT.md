@@ -14,7 +14,7 @@ Hypixel's `buy_summary` represents sell offers (asks), while `sell_summary` repr
 ### High — historical price sources needed consistent interpretation
 - Skytrack tuple index 1 is Buy Instantly history and index 2 is Sell Instantly history.
 - Historical Sell Instantly data is used as the Buy Order-side trend baseline; historical Buy Instantly data is used as the Sell Offer-side trend baseline.
-- The full available raw, hourly, and daily Skytrack series is loaded, de-duplicated by timestamp, and preferred at the most granular available resolution.
+- The raw, hourly, and daily Skytrack series are de-duplicated by timestamp, then restricted to the latest 30 days.
 - Skytrack historical prices are weighted instant-trade prices, not exact historical top-of-book quotes. The interface and predictions must preserve that distinction.
 
 ### Medium — browser storage was trusted too broadly
@@ -68,17 +68,17 @@ No merge, version change, or deployment is part of this audit.
 
 ### Findings and limitations
 
-#### Medium — historical averages are sample-weighted, not time-weighted
-Skytrack raw, hourly, and daily series are merged by timestamp, preferring raw observations when timestamps overlap. The current average then gives every retained observation equal weight. Since the source tiers have different sampling intervals, periods represented by denser raw observations can influence the full-history average more heavily than periods represented by hourly or daily observations. The displayed average is therefore a sample average, not a time-weighted market average. Treat the signal as a broad historical reference, not a statistically uniform long-term baseline.
+#### Resolved — historical averages previously over-weighted dense sampling periods
+Historical baselines now use only the latest 30 days and calculate a time-weighted average, giving each observation influence in proportion to the time until the next observation.
 
 #### Medium — automated tests do not exercise the full browser application
 The current Node tests cover the reusable order-book helpers and shard filtering. The static checks cover JavaScript syntax and local asset references, but they do not run the DOM UI, simulate API failures, verify chart rendering, or test calculator interactions. Browser-level tests would improve confidence in refresh, history loading, filters, watchlist behavior, keyboard interaction, and responsive rendering.
 
-#### Medium — live data can remain visible after a refresh failure
-When a later Hypixel request fails, the previous product data remains rendered while the status line reports the refresh error. This preserves useful last-known data, but the table itself does not carry a timestamp/stale indicator. Users should interpret the displayed values as the last successful snapshot when the status reports an error.
+#### Resolved — stale live prices are now identified
+When a Hypixel refresh fails after a successful load, the interface labels the displayed prices as stale and shows the time of the last successful update. A successful refresh clears the warning.
 
-#### Low — sort labels should make direction explicit
-The Highest Buy Order price sort currently orders from lower to higher prices, despite the label not stating the direction. This is not changed as part of the requested removal of alphabetical sorting; consider labels such as “Lowest to highest Buy Order” or “Highest to lowest Buy Order” if this becomes confusing.
+#### Resolved — Buy Order sort direction is explicit
+The sort option is labeled “Lowest to highest Buy Order price.”
 
 #### Low — accessibility and responsive behavior still need browser verification
 The project has keyboard row selection and accessible watchlist labels, but the custom canvas chart has no equivalent text summary for screen-reader users. The table also requires horizontal scrolling at narrow widths. Verify the full experience in a browser with keyboard-only navigation, a screen reader, and mobile viewport sizes.
