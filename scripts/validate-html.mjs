@@ -13,7 +13,7 @@ if (missing.length) {
   console.log("All local HTML assets exist.");
 }
 
-if (/<style(?:\s|>)/i.test(html)) {
+if (/<style(?:\\s|>)/i.test(html) || /\\sstyle=/i.test(html)) {
   console.error("Keep application styles in css/styles.css, not inline in index.html.");
   process.exitCode = 1;
 }
