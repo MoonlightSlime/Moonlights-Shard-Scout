@@ -19,9 +19,9 @@
 <div class="statusline"><div class="status" role="status" aria-live="polite"><i class="dot" id="dot" aria-hidden="true"></i><span id="status">Connecting to Hypixel…</span></div><span id="updated">Waiting for first update</span></div>
 <section class="stats">
 <div class="stat"><div class="label">Shards found</div><div class="value" id="count">—</div><div class="hint">Available in the Bazaar</div></div>
-<div class="stat"><div class="label">Highest Buy Order across shards</div><div class="value" id="cheapest">—</div><div class="hint">Lowest top Buy Order price among eligible shards</div></div>
+<div class="stat"><div class="label">Highest Buy Order across shards</div><div class="value" id="cheapest">—</div><div class="hint">Lowest current top Buy Order among eligible shards</div></div>
 <div class="stat"><div class="label">Best opportunity score</div><div class="value" id="topScore">—</div><div class="hint">At least 8 Skytrack historical samples on both sides</div></div>
-<div class="stat"><div class="label">Shards with order history</div><div class="value" id="historyCount">—</div><div class="hint">Both order prices provided by Skytrack</div></div>
+<div class="stat"><div class="label">Shards with order history</div><div class="value" id="historyCount">—</div><div class="hint">Both instant-price histories provided by Skytrack</div></div>
 </section>
 <section class="panel filters">
 <div class="field"><label for="sort">Sort results</label><select class="control" id="sort"><option value="score">Best opportunity score</option><option value="buyOrder">Highest Buy Order price</option><option value="discount">Most below the Full-history Sell Instantly average</option><option value="sell">Lowest Sell Offer vs. average</option><option value="low">Lowest historical Sell Instantly price</option><option value="volume">Most weekly Bazaar volume</option><option value="spread">Largest gap between Highest Buy Order and Lowest Sell Offer</option><option value="name">Name (A–Z)</option></select></div>
@@ -33,7 +33,7 @@
 <section class="layout">
 <div class="panel">
 <div class="panel-title"><h2>Shard market</h2><span class="tiny muted" id="shown">—</span></div>
-<div class="table-wrap"><table><caption class="sr-only">Live Hypixel SkyBlock shard prices for patient Buy Orders and Sell Offers, Skytrack historical averages, and market signals</caption><thead><tr><th>Shard</th><th>Score</th><th>Highest Buy Order</th><th>Lowest Sell Offer</th><th>7-day average Highest Buy Order</th><th>Highest Buy Order vs. average</th><th>Lowest Sell Offer vs. average</th><th>Weekly Bazaar volume</th><th>Buy Order cost</th></tr></thead><tbody id="rows"><tr><td colspan="9" class="empty">Loading shard market…</td></tr></tbody></table></div>
+<div class="table-wrap"><table><caption class="sr-only">Live Hypixel SkyBlock shard prices for patient Buy Orders and Sell Offers, Skytrack historical averages, and market signals</caption><thead><tr><th>Shard</th><th>Score</th><th>Highest Buy Order</th><th>Lowest Sell Offer</th><th>Full-history Sell Instantly average</th><th>Highest Buy Order vs. average</th><th>Lowest Sell Offer vs. average</th><th>Weekly Bazaar volume</th><th>Buy Order cost</th></tr></thead><tbody id="rows"><tr><td colspan="9" class="empty">Loading shard market…</td></tr></tbody></table></div>
 <p class="market-hint tiny muted">Use the Highest Buy Order as your suggested Buy Order price and the Lowest Sell Offer as your suggested Sell Offer price. Select a shard for its calculator and price history; star it to add it to your watchlist.</p>
 </div>
 <aside class="panel detail" id="detail"><div class="empty">Choose a shard from the market to inspect it.</div></aside>
