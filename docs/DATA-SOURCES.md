@@ -2,31 +2,28 @@
 
 ## Live Bazaar data
 - Endpoint: `https://api.hypixel.net/v2/skyblock/bazaar`
-- Supplies current order-book summaries and weekly moving-volume fields.
-- The app selects the **lowest-priced** entry in `buy_summary` as the Lowest Buy Order target.
-- The app selects the **highest-priced** entry in `sell_summary` as the Highest Sell Offer target.
-- These are the outer posted prices for patient limit orders. They are not the prices used by Buy Instantly or Sell Instantly.
+- Supplies the current top order-book levels and weekly moving-volume fields.
+- Hypixel's `buy_summary` contains sell offers (asks); the app selects the **lowest-priced** entry as the Lowest Sell Offer.
+- Hypixel's `sell_summary` contains buy orders (bids); the app selects the **highest-priced** entry as the Highest Buy Order.
+- Live best-order targets refresh every 30 seconds.
+- These are the best currently posted prices: Highest Buy Order for the Buy Order side, Lowest Sell Offer for the Sell Offer side.
 
 ## Item names
 - Endpoint: `https://api.hypixel.net/v2/resources/skyblock/items`
 - Maps product IDs to in-game display names. A readable fallback is used if unavailable.
 
-## Historical prices
+## Historical prices and prediction baselines
 - Endpoint pattern: `https://skytrack.twango.dev/data/items/{slug}.json`
-- Reads recent `bazaar.raw`, `bazaar.hourly`, and `bazaar.daily` arrays.
+- Reads the full available `bazaar.raw`, `bazaar.hourly`, and `bazaar.daily` history without imposing an additional seven-day cutoff.
 - Tuples are interpreted as `[timestamp_seconds, instant_buy_price, instant_sell_price]`.
-- Tuple index 1 is the Buy Instantly price; tuple index 2 is the Sell Instantly price.
-- These Skytrack values are displayed separately as instant-trade context. They are not used as historical Lowest Buy Order or Highest Sell Offer values.
-
-## Browser-local order-price history
-- While the page is open, the app records the current Lowest Buy Order and Highest Sell Offer about every 15 minutes.
-- Each price series is retained for up to seven days and capped at 350 samples per shard.
-- The data is stored in browser local storage and is specific to this browser. It may be lost if site data is cleared.
-- The seven-day averages, ranges, opportunity score, and Sell Offer comparison use these local order-price samples. They begin collecting after the update is deployed and the page remains open; Skytrack history is not substituted for missing order-price history.
+- Tuple index 1 is Buy Instantly (the lowest sell-offer side); tuple index 2 is Sell Instantly (the highest buy-order side).
+- The app maps historical Sell Instantly prices to the Buy Order-side trend and historical Buy Instantly prices to the Sell Offer-side trend.
+- Skytrack's historical prices are weighted instant-trade prices, not archived exact top-of-book quotes. They are suitable as long-term trend baselines, but should not be described as exact historical highest Buy Orders or lowest Sell Offers.
+- Raw, hourly, and daily observations are de-duplicated by timestamp, preferring the first available value in raw → hourly → daily order.
 
 ## Signals and limitations
-- The opportunity score is a sorting heuristic, not a forecast. It combines how far the Lowest Buy Order is below its observed local average, weekly activity, and the gap between the Lowest Buy Order and Highest Sell Offer.
-- The Sell Offer signal compares the current Highest Sell Offer with its local seven-day average.
-- A high Sell Offer does not prove buyers will pay that price or that an order will fill. A low Buy Order may also take longer to fill than a more competitive price.
+- The opportunity score compares the current Highest Buy Order with Skytrack's historical Sell Instantly average, then considers weekly Bazaar volume and the spread to the current Lowest Sell Offer.
+- The Sell Offer signal compares the current Lowest Sell Offer with Skytrack's historical Buy Instantly average.
+- These are trend-based heuristics, not forecasts. Skytrack's weighted instant prices do not reveal the exact best posted order at every historical moment.
 - The calculator assumes the entered Buy Order and Sell Offer prices are achieved and applies only the configured Sell Offer tax. It does not model queue position, fill time, market movement, or other costs.
 - The app is read-only and never places Bazaar orders.
