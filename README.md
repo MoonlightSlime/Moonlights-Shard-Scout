@@ -4,6 +4,8 @@ A read-only Hypixel SkyBlock Bazaar research tool for comparing shard prices, re
 
 **Live site:** https://moonlightslime.github.io/Moonlights-Shard-Scout/
 
+**Current version:** v0.6.0
+
 ## Features
 - Live Hypixel Bazaar prices for eligible shard products.
 - Seven-day historical bid and sell-offer context from Skytrack, with browser-local sampling as a fallback.
@@ -15,24 +17,39 @@ A read-only Hypixel SkyBlock Bazaar research tool for comparing shard prices, re
 ## Project structure
 ```text
 .
-├── index.html          # App shell and semantic page structure
+├── .github/
+│   └── workflows/
+│       └── validate.yml       # Pull-request and main-branch validation
 ├── css/
-│   └── styles.css      # Theme, layout, responsive rules, and component styles
-├── js/
-│   └── app.js          # Bazaar fetching, history, scoring, rendering, and calculator
+│   └── styles.css             # Theme, layout, responsive rules, and styles
 ├── docs/
-│   ├── DATA-SOURCES.md # API sources and interpretation
-│   └── AUDIT.md        # Quality, accessibility, and security findings
-├── README.md
-└── LICENSE
+│   ├── AUDIT.md               # Quality, accessibility, and security audit
+│   └── DATA-SOURCES.md        # API sources and data interpretation
+├── js/
+│   ├── app.js                 # Bazaar fetching, history, rendering, and calculator
+│   └── market-data.js         # Reusable order-book and product helpers
+├── scripts/
+│   └── validate-html.mjs      # Static HTML and local-asset checks
+├── tests/
+│   └── market-data.test.js    # Market-data regression tests
+├── index.html                 # Semantic application shell
+├── package.json               # Version and validation scripts
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+├── LICENSE
+└── README.md
 ```
 
 ## Run locally
 Run from a local static server (the app uses browser fetch APIs):
+
 ```bash
 python -m http.server 8000
 ```
-Then open http://localhost:8000.\n\nRun validation locally with `npm test` and `npm run check` (Node.js 22+). Node.js 22+ is only needed to run the built-in tests and checks.
+
+Then open http://localhost:8000.
+
+Run validation locally with `npm test` and `npm run check` (Node.js 22+). Node.js 22+ is only needed to run the built-in tests and checks.
 
 ## Data and privacy
 Shard Scout uses public Hypixel Bazaar and item-resource endpoints plus Skytrack historical data. It does not ask for a Minecraft or Hypixel login, connect to a player account, or place orders. Watchlist and fallback history are stored in this browser's local storage.
