@@ -2,9 +2,9 @@ name: Validate
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, fix/limit-order-target-prices, chore/remove-alphabetical-sort-audit]
   push:
-    branches: [main]
+    branches: [main, fix/30-day-history-audit-followups]
 
 permissions:
   contents: read

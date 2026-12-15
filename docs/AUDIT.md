@@ -14,7 +14,7 @@ Hypixel's `buy_summary` represents sell offers (asks), while `sell_summary` repr
 ### High — historical price sources needed consistent interpretation
 - Skytrack tuple index 1 is Buy Instantly history and index 2 is Sell Instantly history.
 - Historical Sell Instantly data is used as the Buy Order-side trend baseline; historical Buy Instantly data is used as the Sell Offer-side trend baseline.
-- The full available raw, hourly, and daily Skytrack series is loaded, de-duplicated by timestamp, and preferred at the most granular available resolution.
+- The raw, hourly, and daily Skytrack series are de-duplicated by timestamp, then restricted to the latest 30 days.
 - Skytrack historical prices are weighted instant-trade prices, not exact historical top-of-book quotes. The interface and predictions must preserve that distinction.
 
 ### Medium — browser storage was trusted too broadly
@@ -29,7 +29,7 @@ Saved watchlists are normalized to the expected array shape. Invalid product rec
 
 ## Data interpretation
 - Hypixel live order-book targets refresh every 30 seconds.
-- Skytrack full-history series provide long-term trend context; they do not reconstruct exact historical top-of-book quotes.
+- Skytrack history is restricted to the most recent 30 days and provides recent trend context; they do not reconstruct exact historical top-of-book quotes.
 - The opportunity score is a heuristic. It is not a forecast, and it does not account for order queue position, future supply, event changes, or the time required for an order to fill.
 - A low Sell Offer is a competitive listing target; a high Buy Order is the best current price a buyer is offering. Neither guarantees a fill.
 
@@ -58,3 +58,50 @@ The repository includes dependency-free Node.js tests for order-book interpretat
 5. Observe refresh behavior during a Hypixel or Skytrack outage and confirm stale data is clearly understood.
 
 No merge, version change, or deployment is part of this audit.
+
+
+## Follow-up audit — December 2026
+
+### Changes made in this follow-up
+- Removed the Name (A–Z) sort choice and removed the alphabetical fallback comparator. The remaining sort modes are opportunity score, Highest Buy Order price, historical discount, Sell Offer comparison, historical low, weekly volume, and spread.
+- Replaced spread-argument extrema calculations for Skytrack history ranges and chart ranges with iterative loops. This avoids argument-count/stack failures if a history series becomes very large.
+
+### Findings and limitations
+
+#### Resolved — historical averages previously over-weighted dense sampling periods
+Historical baselines now use only the latest 30 days and calculate a time-weighted average, giving each observation influence in proportion to the time until the next observation.
+
+#### Medium — automated tests do not exercise the full browser application
+The current Node tests cover the reusable order-book helpers and shard filtering. The static checks cover JavaScript syntax and local asset references, but they do not run the DOM UI, simulate API failures, verify chart rendering, or test calculator interactions. Browser-level tests would improve confidence in refresh, history loading, filters, watchlist behavior, keyboard interaction, and responsive rendering.
+
+#### Resolved — stale live prices are now identified
+When a Hypixel refresh fails after a successful load, the interface labels the displayed prices as stale and shows the time of the last successful update. A successful refresh clears the warning.
+
+#### Resolved — Buy Order sort direction is explicit
+The sort option is labeled “Lowest to highest Buy Order price.”
+
+#### Low — accessibility and responsive behavior still need browser verification
+The project has keyboard row selection and accessible watchlist labels, but the custom canvas chart has no equivalent text summary for screen-reader users. The table also requires horizontal scrolling at narrow widths. Verify the full experience in a browser with keyboard-only navigation, a screen reader, and mobile viewport sizes.
+
+### Verification scope
+The repository's automated workflow currently runs dependency-free unit tests, JavaScript syntax checks, and local HTML asset checks. It is not an end-to-end browser test suite. API availability, CORS behavior, actual in-game price matching, and real-device layout remain manual checks.
+
+
+## Follow-up — 30-day history and remaining audit fixes
+
+### Historical window and averaging
+- Skytrack observations are restricted to the most recent 30 days. Older raw, hourly, and daily records are discarded after de-duplication and are not used by charts, averages, ranges, filters, or scoring.
+- Historical baselines use a time-weighted average: each observed price is weighted by the time until the next observation, rather than giving every sample equal influence. This reduces bias from uneven sampling density.
+- The 30-day window reflects the preference that recent market conditions are more useful because game updates and balance changes can make older prices misleading.
+- Current Hypixel best-order prices continue refreshing every 30 seconds; Skytrack history continues refreshing every five minutes.
+
+### Other findings addressed
+- **Stale live data:** a failed Hypixel refresh now labels displayed values as stale and shows the time of the last successful refresh. A successful refresh clears the warning.
+- **Sort direction:** the Buy Order price sort now explicitly states that it sorts from lowest to highest.
+- **Chart accessibility:** the canvas has an accessible label and a visible text summary containing its observation count, date range, time-weighted average, and observed price range.
+- **Narrow screens:** at mobile widths, the market table becomes a labeled card layout instead of requiring horizontal scrolling. The desktop/tablet table remains tabular.
+- **Automated regression coverage:** added tests for the 30-day cutoff and time-weighted averaging, including empty and single-observation histories.
+
+### Remaining verification
+- End-to-end browser testing is still not automated. The repository does not currently include a browser automation framework, so actual pointer, keyboard, screen-reader, and viewport behavior should still be checked in a browser.
+- Skytrack CORS availability and agreement between Hypixel live prices and in-game order listings still require real-world verification.

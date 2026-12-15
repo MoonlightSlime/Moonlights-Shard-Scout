@@ -2,14 +2,26 @@
 
 All notable user-facing changes to Shard Scout are documented here.
 
-## Unreleased
+## [0.7.0] - 2026-12-15
+
+### Added
+- A 30-day historical market view with time-weighted Skytrack averages for more useful recent trend comparisons.
+- A visible historical chart summary with observation count, date range, average, and observed price range.
+- Labeled shard cards on narrow screens for a more usable mobile layout.
+
+### Changed
+- Removed alphabetical A–Z shard sorting; the market retains its existing order unless another available sort is selected.
+- Replaced spread-based history/chart extrema calculations with safe loops for large historical series.
+- Clarified Buy Order price sort direction and updated Bazaar terminology throughout the interface.
+- Kept current Hypixel best-order prices refreshing every 30 seconds, independently of five-minute Skytrack history refreshes.
 
 ### Fixed
 - Corrected Hypixel order-book sides: the Highest Buy Order is selected from `sell_summary`, and the Lowest Sell Offer is selected from `buy_summary`.
-- Corrected every label, table value, calculator default, filter, spread, and recommendation to use Highest Buy Order and Lowest Sell Offer.
-- Use the full available Skytrack history as prediction baselines: Sell Instantly history for the Buy Order side and Buy Instantly history for the Sell Offer side.
-- Removed the seven-day browser-local sampling dependency; current prices still refresh from Hypixel every 30 seconds.
-- Clarified that Skytrack's historical instant prices are weighted trend data, not exact archived best-order quotes.
+- Corrected labels, table values, calculator defaults, filters, spread calculations, and recommendations to use the proper order-book sides.
+- Limited Skytrack history, averages, ranges, and charts to the latest 30 days; historical Sell Instantly data informs the Buy Order-side trend, while Buy Instantly data informs the Sell Offer-side trend.
+- Added a visible stale-price warning after failed live refreshes, preserving the last successful update time.
+- Clarified that Skytrack historical instant prices are weighted trend data, not exact archived best-order quotes.
+- Removed the seven-day browser-local sampling dependency.
 
 ## [0.6.1] - 2026-12-15
 
@@ -29,13 +41,12 @@ All notable user-facing changes to Shard Scout are documented here.
 ### Changed
 - Refined the dark sapphire dashboard, responsive layout, keyboard navigation, and screen-reader announcements.
 - De-duplicated overlapping Skytrack raw, hourly, and daily history samples while preferring the most granular observation.
-- Hardened browser-local watchlist and fallback-history storage against malformed or unavailable data.
+- Hardened browser-local watchlist storage against malformed or unavailable data.
 
 ### Fixed
-- Corrected Bazaar order-book interpretation: the best buy-order bid is read from `buy_summary`, and the lowest sell offer is read from `sell_summary`. This corrects the displayed prices, spread calculations, and related market signals.
+- Corrected Bazaar order-book interpretation: the best Buy Order is read from `sell_summary`, and the lowest Sell Offer is read from `buy_summary`.
 
 ### Notes
 - Shard Scout remains read-only and does not place Bazaar orders or connect to a player account.
 - Historical values are observed snapshots, not completed trade prices or guaranteed future fills.
 - Browser-based Skytrack availability and live-price comparisons should still be verified in a real browser and in-game.
-
