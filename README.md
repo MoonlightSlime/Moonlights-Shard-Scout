@@ -4,7 +4,7 @@ A read-only Hypixel SkyBlock Bazaar tool for finding shard Buy Order targets and
 
 **Live site:** https://moonlightslime.github.io/Moonlights-Shard-Scout/
 
-**Current version:** v0.6.1
+**Current version:** v0.7.0
 
 ## Features
 - Live Hypixel Bazaar prices for eligible shard products.
@@ -13,7 +13,7 @@ A read-only Hypixel SkyBlock Bazaar tool for finding shard Buy Order targets and
 - Buy Order and Sell Offer signals to help identify shards for patient limit orders.
 - Search, sorting, activity and price filters, and a persistent browser-local watchlist.
 - Per-shard market details, price history chart, and flip calculator.
-- Responsive dark sapphire interface.
+- Responsive dark sapphire interface, including labeled shard cards on narrow screens.
 
 ## Project structure
 ```text
