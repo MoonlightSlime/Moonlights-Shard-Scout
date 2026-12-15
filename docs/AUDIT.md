@@ -29,7 +29,7 @@ Saved watchlists are normalized to the expected array shape. Invalid product rec
 
 ## Data interpretation
 - Hypixel live order-book targets refresh every 30 seconds.
-- Skytrack full-history series provide long-term trend context; they do not reconstruct exact historical top-of-book quotes.
+- Skytrack history is restricted to the most recent 30 days and provides recent trend context; they do not reconstruct exact historical top-of-book quotes.
 - The opportunity score is a heuristic. It is not a forecast, and it does not account for order queue position, future supply, event changes, or the time required for an order to fill.
 - A low Sell Offer is a competitive listing target; a high Buy Order is the best current price a buyer is offering. Neither guarantees a fill.
 
