@@ -1,6 +1,6 @@
 # Shard Scout
 
-A read-only Hypixel SkyBlock Bazaar tool for finding shard Buy Order targets and Sell Offer targets, comparing recent order-price history, and estimating potential profit.
+A read-only Hypixel SkyBlock Bazaar tool for finding shard Buy Order targets and Sell Offer targets, comparing full available historical price trends, and estimating potential profit.
 
 **Live site:** https://moonlightslime.github.io/Moonlights-Shard-Scout/
 
@@ -8,8 +8,8 @@ A read-only Hypixel SkyBlock Bazaar tool for finding shard Buy Order targets and
 
 ## Features
 - Live Hypixel Bazaar prices for eligible shard products.
-- Lowest Buy Order and Highest Sell Offer targets, with seven-day browser-local history for both prices.
-- Separate Skytrack Buy Instantly and Sell Instantly history for additional market context.
+- Highest Buy Order and Lowest Sell Offer targets, refreshed from Hypixel every 30 seconds.
+- Full available Skytrack Buy Instantly and Sell Instantly history as long-term prediction baselines.
 - Buy Order and Sell Offer signals to help identify shards for patient limit orders.
 - Search, sorting, activity and price filters, and a persistent browser-local watchlist.
 - Per-shard market details, price history chart, and flip calculator.
@@ -53,7 +53,7 @@ Then open http://localhost:8000.
 Run validation locally with `npm test` and `npm run check` (Node.js 22+). Node.js 22+ is only needed to run the built-in tests and checks.
 
 ## Data and privacy
-Shard Scout uses public Hypixel Bazaar and item-resource endpoints plus Skytrack instant-trade history. It does not ask for a Minecraft or Hypixel login, connect to a player account, or place orders. Watchlist and order-price history are stored in this browser's local storage.
+Shard Scout uses public Hypixel Bazaar and item-resource endpoints plus Skytrack instant-trade history. It does not ask for a Minecraft or Hypixel login, connect to a player account, or place orders. Only the watchlist is stored in this browser's local storage; price history is loaded from Skytrack.
 
 See [Data sources and interpretation](docs/DATA-SOURCES.md).
 
