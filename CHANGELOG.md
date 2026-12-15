@@ -2,6 +2,13 @@
 
 All notable user-facing changes to Shard Scout are documented here.
 
+## Unreleased
+
+### Changed
+- Use the **Lowest Buy Order** as the suggested Buy Order target and the **Highest Sell Offer** as the suggested Sell Offer target.
+- Apply those targets consistently to the market table, filters, calculator defaults, recommendations, and browser-local history.
+- Keep Skytrack Buy Instantly and Sell Instantly history separate from limit-order target prices.
+
 ## [0.6.1] - 2026-12-15
 
 ### Changed
