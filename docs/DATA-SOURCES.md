@@ -3,7 +3,7 @@
 ## Live Bazaar data
 - Endpoint: `https://api.hypixel.net/v2/skyblock/bazaar`
 - Supplies current order-book summaries and weekly moving-volume fields.
-- The highest current buy order is treated as the best bid; the lowest current sell offer is treated as the best ask.
+- The highest-priced entry in `buy_summary` is the best bid (highest buy order); the lowest-priced entry in `sell_summary` is the best ask (lowest sell offer). The app uses these order-book entries rather than the weighted `quick_status` averages for displayed top-of-book prices.
 
 ## Item names
 - Endpoint: `https://api.hypixel.net/v2/resources/skyblock/items`
