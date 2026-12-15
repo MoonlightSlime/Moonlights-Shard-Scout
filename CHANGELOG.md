@@ -1,0 +1,24 @@
+# Changelog
+
+All notable user-facing changes to Shard Scout are documented here.
+
+## [0.6.0] - 2026-12-15
+
+### Added
+- A maintainable project layout with separate HTML, CSS, application JavaScript, and market-data helpers.
+- Regression tests and GitHub Actions validation for market-data behavior, JavaScript syntax, and local HTML assets.
+- Documentation for data sources, project contribution, and the quality/accessibility/security audit.
+
+### Changed
+- Refined the dark sapphire dashboard, responsive layout, keyboard navigation, and screen-reader announcements.
+- De-duplicated overlapping Skytrack raw, hourly, and daily history samples while preferring the most granular observation.
+- Hardened browser-local watchlist and fallback-history storage against malformed or unavailable data.
+
+### Fixed
+- Corrected Bazaar order-book interpretation: the best buy-order bid is read from `buy_summary`, and the lowest sell offer is read from `sell_summary`. This corrects the displayed prices, spread calculations, and related market signals.
+
+### Notes
+- Shard Scout remains read-only and does not place Bazaar orders or connect to a player account.
+- Historical values are observed snapshots, not completed trade prices or guaranteed future fills.
+- Browser-based Skytrack availability and live-price comparisons should still be verified in a real browser and in-game.
+
