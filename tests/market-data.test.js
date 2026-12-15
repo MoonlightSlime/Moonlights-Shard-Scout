@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import {
   getHighestBuyOrder,
   getLowestSellOffer,
-  isShardProduct
+  isShardProduct,
+  recentHistoryWindow,
+  timeWeightedAverage
 } from "../js/market-data.js";
 
 test("highest Buy Order comes from sell_summary and selects the highest price", () => {
@@ -32,4 +34,31 @@ test("only shard products other than prismarine are included", () => {
   assert.equal(isShardProduct("ENCHANTED_PRISMARINE_SHARD"), false);
   assert.equal(isShardProduct("PRISMARINE_SHARD"), false);
   assert.equal(isShardProduct("ENCHANTED_DIAMOND"), false);
+});
+
+
+test("history window keeps only valid observations from the latest 30 days", () => {
+  const now = 40 * 24 * 60 * 60 * 1000;
+  const day = 24 * 60 * 60 * 1000;
+  const samples = [
+    { t: now - 31 * day, p: 10 },
+    { t: now - 30 * day, p: 20 },
+    { t: now - 2 * day, p: 30 },
+    { t: now + day, p: 40 },
+    { t: now - day, p: 0 }
+  ];
+  assert.deepEqual(recentHistoryWindow(samples, now).map((sample) => sample.p), [20, 30]);
+});
+
+test("time-weighted average accounts for the duration between observations", () => {
+  const now = 10 * 60 * 60 * 1000;
+  const hour = 60 * 60 * 1000;
+  const samples = [{ t: now - 10 * hour, p: 10 }, { t: now - 9 * hour, p: 30 }];
+  assert.equal(timeWeightedAverage(samples, now, 30 * 24 * hour), 28);
+});
+
+test("time-weighted average safely handles empty and single-point histories", () => {
+  const now = 10 * 60 * 60 * 1000;
+  assert.equal(timeWeightedAverage([], now), null);
+  assert.equal(timeWeightedAverage([{ t: now - 1000, p: 12 }], now), 12);
 });
