@@ -58,3 +58,30 @@ The repository includes dependency-free Node.js tests for order-book interpretat
 5. Observe refresh behavior during a Hypixel or Skytrack outage and confirm stale data is clearly understood.
 
 No merge, version change, or deployment is part of this audit.
+
+
+## Follow-up audit — December 2026
+
+### Changes made in this follow-up
+- Removed the Name (A–Z) sort choice and removed the alphabetical fallback comparator. The remaining sort modes are opportunity score, Highest Buy Order price, historical discount, Sell Offer comparison, historical low, weekly volume, and spread.
+- Replaced spread-argument extrema calculations for Skytrack history ranges and chart ranges with iterative loops. This avoids argument-count/stack failures if a history series becomes very large.
+
+### Findings and limitations
+
+#### Medium — historical averages are sample-weighted, not time-weighted
+Skytrack raw, hourly, and daily series are merged by timestamp, preferring raw observations when timestamps overlap. The current average then gives every retained observation equal weight. Since the source tiers have different sampling intervals, periods represented by denser raw observations can influence the full-history average more heavily than periods represented by hourly or daily observations. The displayed average is therefore a sample average, not a time-weighted market average. Treat the signal as a broad historical reference, not a statistically uniform long-term baseline.
+
+#### Medium — automated tests do not exercise the full browser application
+The current Node tests cover the reusable order-book helpers and shard filtering. The static checks cover JavaScript syntax and local asset references, but they do not run the DOM UI, simulate API failures, verify chart rendering, or test calculator interactions. Browser-level tests would improve confidence in refresh, history loading, filters, watchlist behavior, keyboard interaction, and responsive rendering.
+
+#### Medium — live data can remain visible after a refresh failure
+When a later Hypixel request fails, the previous product data remains rendered while the status line reports the refresh error. This preserves useful last-known data, but the table itself does not carry a timestamp/stale indicator. Users should interpret the displayed values as the last successful snapshot when the status reports an error.
+
+#### Low — sort labels should make direction explicit
+The Highest Buy Order price sort currently orders from lower to higher prices, despite the label not stating the direction. This is not changed as part of the requested removal of alphabetical sorting; consider labels such as “Lowest to highest Buy Order” or “Highest to lowest Buy Order” if this becomes confusing.
+
+#### Low — accessibility and responsive behavior still need browser verification
+The project has keyboard row selection and accessible watchlist labels, but the custom canvas chart has no equivalent text summary for screen-reader users. The table also requires horizontal scrolling at narrow widths. Verify the full experience in a browser with keyboard-only navigation, a screen reader, and mobile viewport sizes.
+
+### Verification scope
+The repository's automated workflow currently runs dependency-free unit tests, JavaScript syntax checks, and local HTML asset checks. It is not an end-to-end browser test suite. API availability, CORS behavior, actual in-game price matching, and real-device layout remain manual checks.
