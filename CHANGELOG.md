@@ -4,6 +4,10 @@ All notable user-facing changes to Shard Scout are documented here.
 
 ## Unreleased
 
+### Changed
+- Removed alphabetical A–Z shard sorting; the market now retains its existing order unless another available sort is selected.
+- Replaced spread-based history/chart extrema calculations with loops to support larger historical series safely.
+
 ### Fixed
 - Corrected Hypixel order-book sides: the Highest Buy Order is selected from `sell_summary`, and the Lowest Sell Offer is selected from `buy_summary`.
 - Corrected every label, table value, calculator default, filter, spread, and recommendation to use Highest Buy Order and Lowest Sell Offer.
