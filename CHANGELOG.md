@@ -2,6 +2,14 @@
 
 All notable user-facing changes to Shard Scout are documented here.
 
+## [0.6.1] - 2026-12-15
+
+### Changed
+- Replaced technical Bazaar wording in the interface with the in-game terms **Highest Buy Order**, **Lowest Sell Offer**, **Buy Instantly**, and **Sell Instantly**.
+- Unified the interface typography with one font stack, six reusable text sizes, consistent weights, and shared color tokens.
+- Matched the price-history chart typography and colors to the rest of the interface.
+- Simplified the history and market-signal explanations without changing calculations or data sources.
+
 ## [0.6.0] - 2026-12-15
 
 ### Added
