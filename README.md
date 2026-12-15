@@ -4,7 +4,7 @@ A read-only Hypixel SkyBlock Bazaar research tool for comparing shard prices, re
 
 **Live site:** https://moonlightslime.github.io/Moonlights-Shard-Scout/
 
-**Current version:** v0.6.0
+**Current version:** v0.6.1
 
 ## Features
 - Live Hypixel Bazaar prices for eligible shard products.
