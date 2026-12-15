@@ -1,4 +1,4 @@
-function bestPrice(summary, direction) {
+function extremePrice(summary, direction) {
   if (!Array.isArray(summary)) return null;
 
   const validOrders = summary.filter((order) => {
@@ -11,19 +11,19 @@ function bestPrice(summary, direction) {
   return validOrders.reduce((best, current) => {
     const bestPrice = Number(best.pricePerUnit);
     const currentPrice = Number(current.pricePerUnit);
-    return direction === "highest"
-      ? (currentPrice > bestPrice ? current : best)
-      : (currentPrice < bestPrice ? current : best);
+    return direction === "lowest"
+      ? (currentPrice < bestPrice ? current : best)
+      : (currentPrice > bestPrice ? current : best);
   });
 }
 
-// Hypixel's buy_summary contains buy orders (bids); sell_summary contains sell offers (asks).
-export function getBestBid(product) {
-  return bestPrice(product?.buy_summary, "highest");
+// These are the outer posted order prices used as patient limit-order targets.
+export function getLowestBuyOrder(product) {
+  return extremePrice(product?.buy_summary, "lowest");
 }
 
-export function getBestAsk(product) {
-  return bestPrice(product?.sell_summary, "lowest");
+export function getHighestSellOffer(product) {
+  return extremePrice(product?.sell_summary, "highest");
 }
 
 export function isShardProduct(id) {
