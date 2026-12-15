@@ -85,3 +85,23 @@ The project has keyboard row selection and accessible watchlist labels, but the 
 
 ### Verification scope
 The repository's automated workflow currently runs dependency-free unit tests, JavaScript syntax checks, and local HTML asset checks. It is not an end-to-end browser test suite. API availability, CORS behavior, actual in-game price matching, and real-device layout remain manual checks.
+
+
+## Follow-up — 30-day history and remaining audit fixes
+
+### Historical window and averaging
+- Skytrack observations are restricted to the most recent 30 days. Older raw, hourly, and daily records are discarded after de-duplication and are not used by charts, averages, ranges, filters, or scoring.
+- Historical baselines use a time-weighted average: each observed price is weighted by the time until the next observation, rather than giving every sample equal influence. This reduces bias from uneven sampling density.
+- The 30-day window reflects the preference that recent market conditions are more useful because game updates and balance changes can make older prices misleading.
+- Current Hypixel best-order prices continue refreshing every 30 seconds; Skytrack history continues refreshing every five minutes.
+
+### Other findings addressed
+- **Stale live data:** a failed Hypixel refresh now labels displayed values as stale and shows the time of the last successful refresh. A successful refresh clears the warning.
+- **Sort direction:** the Buy Order price sort now explicitly states that it sorts from lowest to highest.
+- **Chart accessibility:** the canvas has an accessible label and a visible text summary containing its observation count, date range, time-weighted average, and observed price range.
+- **Narrow screens:** at mobile widths, the market table becomes a labeled card layout instead of requiring horizontal scrolling. The desktop/tablet table remains tabular.
+- **Automated regression coverage:** added tests for the 30-day cutoff and time-weighted averaging, including empty and single-observation histories.
+
+### Remaining verification
+- End-to-end browser testing is still not automated. The repository does not currently include a browser automation framework, so actual pointer, keyboard, screen-reader, and viewport behavior should still be checked in a browser.
+- Skytrack CORS availability and agreement between Hypixel live prices and in-game order listings still require real-world verification.
