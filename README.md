@@ -21,7 +21,8 @@ A read-only Hypixel SkyBlock Bazaar research tool for comparing shard prices, re
 ├── js/
 │   └── app.js          # Bazaar fetching, history, scoring, rendering, and calculator
 ├── docs/
-│   └── DATA-SOURCES.md # API sources, interpretation, and limitations
+│   ├── DATA-SOURCES.md # API sources and interpretation
+│   └── AUDIT.md        # Quality, accessibility, and security findings
 ├── README.md
 └── LICENSE
 ```
