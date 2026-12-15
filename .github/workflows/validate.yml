@@ -2,7 +2,7 @@ name: Validate
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, fix/limit-order-target-prices]
   push:
     branches: [main]
 
