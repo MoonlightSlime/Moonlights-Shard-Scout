@@ -1,6 +1,6 @@
 # Shard Scout
 
-A read-only Hypixel SkyBlock Bazaar research tool for comparing shard prices, reviewing recent market history, and estimating patient buy-order flips.
+A read-only Hypixel SkyBlock Bazaar tool for finding shard Buy Order targets and Sell Offer targets, comparing full available historical price trends, and estimating potential profit.
 
 **Live site:** https://moonlightslime.github.io/Moonlights-Shard-Scout/
 
@@ -8,8 +8,9 @@ A read-only Hypixel SkyBlock Bazaar research tool for comparing shard prices, re
 
 ## Features
 - Live Hypixel Bazaar prices for eligible shard products.
-- Seven-day historical bid and sell-offer context from Skytrack, with browser-local sampling as a fallback.
-- Buy-opportunity and sell-order signals to help sort the market.
+- Highest Buy Order and Lowest Sell Offer targets, refreshed from Hypixel every 30 seconds.
+- Full available Skytrack Buy Instantly and Sell Instantly history as long-term prediction baselines.
+- Buy Order and Sell Offer signals to help identify shards for patient limit orders.
 - Search, sorting, activity and price filters, and a persistent browser-local watchlist.
 - Per-shard market details, price history chart, and flip calculator.
 - Responsive dark sapphire interface.
@@ -52,7 +53,7 @@ Then open http://localhost:8000.
 Run validation locally with `npm test` and `npm run check` (Node.js 22+). Node.js 22+ is only needed to run the built-in tests and checks.
 
 ## Data and privacy
-Shard Scout uses public Hypixel Bazaar and item-resource endpoints plus Skytrack historical data. It does not ask for a Minecraft or Hypixel login, connect to a player account, or place orders. Watchlist and fallback history are stored in this browser's local storage.
+Shard Scout uses public Hypixel Bazaar and item-resource endpoints plus Skytrack instant-trade history. It does not ask for a Minecraft or Hypixel login, connect to a player account, or place orders. Only the watchlist is stored in this browser's local storage; price history is loaded from Skytrack.
 
 See [Data sources and interpretation](docs/DATA-SOURCES.md).
 

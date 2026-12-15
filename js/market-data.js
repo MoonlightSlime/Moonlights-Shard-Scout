@@ -1,4 +1,4 @@
-function bestPrice(summary, direction) {
+function extremePrice(summary, direction) {
   if (!Array.isArray(summary)) return null;
 
   const validOrders = summary.filter((order) => {
@@ -17,13 +17,13 @@ function bestPrice(summary, direction) {
   });
 }
 
-// Hypixel's buy_summary contains buy orders (bids); sell_summary contains sell offers (asks).
-export function getBestBid(product) {
-  return bestPrice(product?.buy_summary, "highest");
+// Hypixel's buy_summary contains sell offers (asks); sell_summary contains buy orders (bids).
+export function getHighestBuyOrder(product) {
+  return extremePrice(product?.sell_summary, "highest");
 }
 
-export function getBestAsk(product) {
-  return bestPrice(product?.sell_summary, "lowest");
+export function getLowestSellOffer(product) {
+  return extremePrice(product?.buy_summary, "lowest");
 }
 
 export function isShardProduct(id) {
