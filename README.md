@@ -1,2 +1,60 @@
-# Moonlights-Shard-Scout
-Finds undervalued shards on the bazzar to sit on then flip a bit later
+# Shard Scout
+
+A read-only Hypixel SkyBlock Bazaar research tool for comparing shard prices, reviewing recent market history, and estimating patient buy-order flips.
+
+**Live site:** https://moonlightslime.github.io/Moonlights-Shard-Scout/
+
+**Current version:** v0.6.0
+
+## Features
+- Live Hypixel Bazaar prices for eligible shard products.
+- Seven-day historical bid and sell-offer context from Skytrack, with browser-local sampling as a fallback.
+- Buy-opportunity and sell-order signals to help sort the market.
+- Search, sorting, activity and price filters, and a persistent browser-local watchlist.
+- Per-shard market details, price history chart, and flip calculator.
+- Responsive dark sapphire interface.
+
+## Project structure
+```text
+.
+├── .github/
+│   └── workflows/
+│       └── validate.yml       # Pull-request and main-branch validation
+├── css/
+│   └── styles.css             # Theme, layout, responsive rules, and styles
+├── docs/
+│   ├── AUDIT.md               # Quality, accessibility, and security audit
+│   └── DATA-SOURCES.md        # API sources and data interpretation
+├── js/
+│   ├── app.js                 # Bazaar fetching, history, rendering, and calculator
+│   └── market-data.js         # Reusable order-book and product helpers
+├── scripts/
+│   └── validate-html.mjs      # Static HTML and local-asset checks
+├── tests/
+│   └── market-data.test.js    # Market-data regression tests
+├── index.html                 # Semantic application shell
+├── package.json               # Version and validation scripts
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+├── LICENSE
+└── README.md
+```
+
+## Run locally
+Run from a local static server (the app uses browser fetch APIs):
+
+```bash
+python -m http.server 8000
+```
+
+Then open http://localhost:8000.
+
+Run validation locally with `npm test` and `npm run check` (Node.js 22+). Node.js 22+ is only needed to run the built-in tests and checks.
+
+## Data and privacy
+Shard Scout uses public Hypixel Bazaar and item-resource endpoints plus Skytrack historical data. It does not ask for a Minecraft or Hypixel login, connect to a player account, or place orders. Watchlist and fallback history are stored in this browser's local storage.
+
+See [Data sources and interpretation](docs/DATA-SOURCES.md).
+
+## Disclaimer
+Shard Scout is an independent community project and is not affiliated with Hypixel. Market data can be delayed, incomplete, or change before an order fills. Verify prices in-game before making decisions.
