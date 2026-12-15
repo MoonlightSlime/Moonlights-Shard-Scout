@@ -1,13 +1,14 @@
+import { getBestBid, getBestAsk, isShardProduct } from "./market-data.js";
 (()=>{"use strict";
 const BAZAAR="https://api.hypixel.net/v2/skyblock/bazaar",ITEMS="https://api.hypixel.net/v2/resources/skyblock/items",HISTORY="https://skytrack.twango.dev/data/items/",HKEY="shardScoutHistory_v5",FKEY="shardScoutWatchlist_v1",WEEK=7*86400000,SAMPLE_INTERVAL=15*60000,MAX_LOCAL_SAMPLES=700,MIN_HISTORY_POINTS=8;
 const $=id=>document.getElementById(id);let products=[],names={},history=load(HKEY,load("shardScoutHistory_v4",{})),remoteHistory={},remoteAskHistory={},historyLoaded=new Set(),favorites=new Set(load(FKEY,[])),selected="",busy=false,watchOnly=false,historyBusy=false,storageWarning=false;
 function load(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}}function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){storageWarning=true;console.warn("Shard Scout storage error:",e);return false}}
 function num(v,d=0){let x=Number(v);return Number.isFinite(x)?x:d}function money(v){return Number.isFinite(v)?v.toLocaleString(undefined,{maximumFractionDigits:2}):"—"}function compact(v){return Number.isFinite(v)?Intl.NumberFormat(undefined,{notation:"compact",maximumFractionDigits:1}).format(v):"—"}function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function setStatus(t,type="ok"){$("status").textContent=t;$("dot").className="dot "+type}
-function wanted(id){let s=String(id).toUpperCase();return s.includes("SHARD")&&!s.includes("PRISMARINE")}
+function wanted(id){return isShardProduct(id)}
 function fallbackName(id){return id.replace(/:[^:]+$/,"").replaceAll("_"," ").toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())}
-function topBid(p){let a=Array.isArray(p.sell_summary)?p.sell_summary:[];return a.length?a.reduce((x,y)=>num(y.pricePerUnit)>num(x.pricePerUnit)?y:x):null}
-function lowAsk(p){let a=Array.isArray(p.buy_summary)?p.buy_summary:[];return a.length?a.reduce((x,y)=>num(y.pricePerUnit)<num(x.pricePerUnit)?y:x):null}
+function topBid(p){return getBestBid(p)}
+function lowAsk(p){return getBestAsk(p)}
 function localSamples(id){let cut=Date.now()-WEEK;return(Array.isArray(history[id])?history[id]:[]).filter(x=>x&&Number.isFinite(x.t)&&Number.isFinite(x.p)&&x.t>=cut).sort((a,b)=>a.t-b.t)}
 for(const id of Object.keys(history))history[id]=localSamples(id).slice(-MAX_LOCAL_SAMPLES)
 function samples(id){return remoteHistory[id]?.length?remoteHistory[id]:localSamples(id)}
