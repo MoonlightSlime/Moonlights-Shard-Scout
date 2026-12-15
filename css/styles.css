@@ -237,7 +237,7 @@ main {
   border: 1px solid #49698e;
   border-radius: var(--radius-sm);
   background: linear-gradient(135deg, var(--accent-strong), #15243a);
-  color: #fff;
+  color: var(--text);
   font-size: var(--text-base);
   font-weight: var(--weight-semibold);
 }
@@ -545,7 +545,7 @@ tbody tr:last-child td {
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: #64758c;
+  color: var(--text-subtle);
   font-size: var(--text-lg);
 }
 
