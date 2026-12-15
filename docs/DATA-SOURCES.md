@@ -18,7 +18,7 @@
 - Tuples are interpreted as `[timestamp_seconds, instant_buy_price, instant_sell_price]`.
 - Tuple index 1 is Buy Instantly (the lowest sell-offer side); tuple index 2 is Sell Instantly (the highest buy-order side).
 - The app maps historical Sell Instantly prices to the Buy Order-side trend and historical Buy Instantly prices to the Sell Offer-side trend.
-- Skytrack's historical prices are weighted instant-trade prices, not archived exact top-of-book quotes. They are suitable as long-term trend baselines, but should not be described as exact historical highest Buy Orders or lowest Sell Offers.
+- Skytrack's historical prices are weighted instant-trade prices, not archived exact top-of-book quotes. They are suitable as recent trend baselines, but should not be described as exact historical highest Buy Orders or lowest Sell Offers.
 - Raw, hourly, and daily observations are de-duplicated by timestamp, preferring the first available value in raw → hourly → daily order. The 30-day cutoff is applied after de-duplication.
 - Historical averages are time-weighted: each observation contributes according to the time until the next observation. This avoids allowing denser raw samples to dominate hourly or daily periods merely because they contain more rows.
 
