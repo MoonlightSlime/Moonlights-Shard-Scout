@@ -16,7 +16,7 @@
 <button class="btn" id="refresh">↻ Refresh data</button>
 <button class="btn secondary" id="favoritesOnly" aria-pressed="false">☆ Watchlist only</button>
 </section>
-<div class="statusline"><div class="status"><i class="dot" id="dot"></i><span id="status">Connecting to Hypixel…</span></div><span id="updated">Waiting for first update</span></div>
+<div class="statusline"><div class="status" role="status" aria-live="polite"><i class="dot" id="dot" aria-hidden="true"></i><span id="status">Connecting to Hypixel…</span></div><span id="updated">Waiting for first update</span></div>
 <section class="stats">
 <div class="stat"><div class="label">Shards found</div><div class="value" id="count">—</div><div class="hint">After item exclusions</div></div>
 <div class="stat"><div class="label">Lowest buy-order bid</div><div class="value" id="cheapest">—</div><div class="hint">Cheapest current top bid</div></div>
@@ -33,7 +33,7 @@
 <section class="layout">
 <div class="panel">
 <div class="panel-title"><h2>Shard market</h2><span class="tiny muted" id="shown">—</span></div>
-<div class="table-wrap"><table><thead><tr><th>Shard</th><th>Score</th><th>Highest buy order</th><th>Lowest sell offer</th><th>7d avg. bid</th><th>Vs. average</th><th>Sell signal</th><th>Weekly activity</th><th>Order cost</th></tr></thead><tbody id="rows"><tr><td colspan="9" class="empty">Loading shard market…</td></tr></tbody></table></div>
+<div class="table-wrap"><table><caption class="sr-only">Live Hypixel SkyBlock shard Bazaar prices, historical averages, and market signals</caption><thead><tr><th>Shard</th><th>Score</th><th>Highest buy order</th><th>Lowest sell offer</th><th>7d avg. bid</th><th>Vs. average</th><th>Sell signal</th><th>Weekly activity</th><th>Order cost</th></tr></thead><tbody id="rows"><tr><td colspan="9" class="empty">Loading shard market…</td></tr></tbody></table></div>
 <p class="tiny muted" style="margin:10px 2px 0">Select a shard to see its price history and flip calculator. Star a shard to save it to your watchlist.</p>
 </div>
 <aside class="panel detail" id="detail"><div class="empty">Choose a shard from the market to inspect it.</div></aside>
@@ -47,6 +47,6 @@
 </section>
 </main>
 <footer class="foot">Shard Scout is an independent community tool and is not affiliated with Hypixel. Data may be delayed or incomplete. Always check the in-game Bazaar before placing an order.</footer>
-<script src="js/app.js" defer></script>
+<script src="js/app.js" type="module"></script>
 </body>
 </html>
