@@ -4,10 +4,12 @@ All notable user-facing changes to Shard Scout are documented here.
 
 ## Unreleased
 
-### Changed
-- Use the **Lowest Buy Order** as the suggested Buy Order target and the **Highest Sell Offer** as the suggested Sell Offer target.
-- Apply those targets consistently to the market table, filters, calculator defaults, recommendations, and browser-local history.
-- Keep Skytrack Buy Instantly and Sell Instantly history separate from limit-order target prices.
+### Fixed
+- Corrected Hypixel order-book sides: the Highest Buy Order is selected from `sell_summary`, and the Lowest Sell Offer is selected from `buy_summary`.
+- Corrected every label, table value, calculator default, filter, spread, and recommendation to use Highest Buy Order and Lowest Sell Offer.
+- Use the full available Skytrack history as prediction baselines: Sell Instantly history for the Buy Order side and Buy Instantly history for the Sell Offer side.
+- Removed the seven-day browser-local sampling dependency; current prices still refresh from Hypixel every 30 seconds.
+- Clarified that Skytrack's historical instant prices are weighted trend data, not exact archived best-order quotes.
 
 ## [0.6.1] - 2026-12-15
 
