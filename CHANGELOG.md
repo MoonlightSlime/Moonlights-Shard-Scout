@@ -7,11 +7,15 @@ All notable user-facing changes to Shard Scout are documented here.
 ### Changed
 - Removed alphabetical A–Z shard sorting; the market now retains its existing order unless another available sort is selected.
 - Replaced spread-based history/chart extrema calculations with loops to support larger historical series safely.
+- Limited Skytrack history, averages, ranges, and charts to the latest 30 days, using time-weighted averages.
+- Replaced the narrow-screen horizontally scrolling market table with labeled shard cards.
+- Added a visible stale-price warning after failed live refreshes and an accessible text summary for the history chart.
+- Clarified the Buy Order price sort direction.
 
 ### Fixed
 - Corrected Hypixel order-book sides: the Highest Buy Order is selected from `sell_summary`, and the Lowest Sell Offer is selected from `buy_summary`.
 - Corrected every label, table value, calculator default, filter, spread, and recommendation to use Highest Buy Order and Lowest Sell Offer.
-- Use the full available Skytrack history as prediction baselines: Sell Instantly history for the Buy Order side and Buy Instantly history for the Sell Offer side.
+- Use the last 30 days of Skytrack history as prediction baselines: Sell Instantly history for the Buy Order side and Buy Instantly history for the Sell Offer side.
 - Removed the seven-day browser-local sampling dependency; current prices still refresh from Hypixel every 30 seconds.
 - Clarified that Skytrack's historical instant prices are weighted trend data, not exact archived best-order quotes.
 
