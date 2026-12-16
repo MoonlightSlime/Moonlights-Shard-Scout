@@ -1,10 +1,24 @@
 import { getHighestBuyOrder, getLowestSellOffer, hasMinimumSamples, isShardProduct, recentHistoryWindow, timeWeightedAverage } from "./market-data.js";
 
 (()=>{"use strict";
+
 const BAZAAR="https://api.hypixel.net/v2/skyblock/bazaar",ITEMS="https://api.hypixel.net/v2/resources/skyblock/items",HISTORY="https://skytrack.twango.dev/data/items/",FKEY="shardScoutWatchlist_v1",MIN_HISTORY_POINTS=8,HISTORY_WINDOW_MS=30*24*60*60*1000;
-const $=id=>document.getElementById(id);let products=[],names={},skytrackInstantSellHistory={},skytrackInstantBuyHistory={},historyLoaded=new Set(),favorites=new Set(loadStringArray(FKEY)),selected="",busy=false,watchOnly=false,historyBusy=false,storageWarning=false,lastSuccessfulRefresh=0;
-function load(k,f){try{let raw=localStorage.getItem(k);return raw===null?f:JSON.parse(raw)??f}catch{return f}}function loadStringArray(k){let v=load(k,[]);return Array.isArray(v)?v.filter(x=>typeof x==="string"):[]}function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){storageWarning=true;console.warn("Shard Scout storage error:",e);return false}}
-function num(v,d=0){let x=Number(v);return Number.isFinite(x)?x:d}function money(v){return Number.isFinite(v)?v.toLocaleString(undefined,{maximumFractionDigits:2}):"—"}function compact(v){return Number.isFinite(v)?Intl.NumberFormat(undefined,{notation:"compact",maximumFractionDigits:1}).format(v):"—"}function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+const $=id=>document.getElementById(id);
+let products=[],names={},skytrackInstantSellHistory={},skytrackInstantBuyHistory={},historyLoaded=new Set(),favorites=new Set(loadStringArray(FKEY)),selected="",busy=false,watchOnly=false,historyBusy=false,storageWarning=false,lastSuccessfulRefresh=0;
+
+function load(k,f){try{let raw=localStorage.getItem(k);
+return raw===null?f:JSON.parse(raw)??f}catch{return f}}function loadStringArray(k){let v=load(k,[]);
+return Array.isArray(v)?v.filter(x=>typeof x==="string"):[]}function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));
+return true}catch(e){storageWarning=true;
+console.warn("Shard Scout storage error:",e);
+return false}}
+function num(v,d=0){let x=Number(v);
+return Number.isFinite(x)?x:d}function money(v){return Number.isFinite(v)?v.toLocaleString(undefined,{maximumFractionDigits:2}):"—"}function compact(v){return Number.isFinite(v)?Intl.NumberFormat(undefined,{notation:"compact",maximumFractionDigits:1}).format(v):"—"}function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;
+","<":"&lt;
+",">":"&gt;
+",'"':"&quot;","'":"&#39;
+"}[c]))}
 function setStatus(t,type="ok"){$("status").textContent=t;$("dot").className="dot "+type}
 function wanted(id){return isShardProduct(id)}
 function fallbackName(id){return id.replace(/:[^:]+$/,"").replaceAll("_"," ").toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())}
@@ -14,7 +28,8 @@ function averagePrice(samples){return timeWeightedAverage(samples,Date.now(),HIS
 function priceRange(samples){let low=Infinity,high=-Infinity;for(const sample of samples){if(sample.p<low)low=sample.p;if(sample.p>high)high=sample.p}return samples.length?{low,high}:{low:null,high:null}}
 function histStats(id){let buySamples=skytrackInstantSellHistory[id]||[],sellSamples=skytrackInstantBuyHistory[id]||[],buyRange=priceRange(buySamples),sellRange=priceRange(sellSamples);return{buySamples,sellSamples,avgBuy:averagePrice(buySamples),avgSell:averagePrice(sellSamples),lowBuy:buyRange.low,highBuy:buyRange.high,lowSell:sellRange.low,highSell:sellRange.high,source:buySamples.length||sellSamples.length?"Skytrack instant-trade data · last 30 days":"No Skytrack history available"}}
 function skytrackStats(id){let instantBuy=skytrackInstantBuyHistory[id]||[],instantSell=skytrackInstantSellHistory[id]||[];return{avgInstantBuy:averagePrice(instantBuy),avgInstantSell:averagePrice(instantSell),instantBuyCount:instantBuy.length,instantSellCount:instantSell.length}}
-function historyDescription(samples,average){if(!samples.length)return "No price observations are available in the last 30 days.";let range=priceRange(samples),first=new Date(samples[0].t).toLocaleDateString(),last=new Date(samples[samples.length-1].t).toLocaleDateString();return "Last 30 days: "+samples.length+" observations from "+first+" to "+last+". Time-weighted average "+money(average)+" coins; observed range "+money(range.low)+" to "+money(range.high)+" coins."}
+function historyDescription(samples,average){if(!samples.length)return "No price observations are available in the last 30 days.";let range=priceRange(samples),first=new Date(samples[0].t).toLocaleDateString(),last=new Date(samples[samples.length-1].t).toLocaleDateString();return "Last 30 days: "+samples.length+" observations from "+first+" to "+last+". Time-weighted average "+money(average)+" coins;
+ observed range "+money(range.low)+" to "+money(range.high)+" coins."}
 function sellAdvice(p,h=histStats(p.id)){if(!hasMinimumSamples(h.sellSamples,MIN_HISTORY_POINTS))return{premium:null,label:h.sellSamples.length?"Building Buy Instantly history":"No historical Buy Instantly data",kind:"none",target:null};if(!h.avgSell||!p.sellOffer)return{premium:null,label:"No current comparison available",kind:"none",target:null};let premium=(p.sellOffer-h.avgSell)/h.avgSell;if(premium>=.2)return{premium,label:"Far above average",kind:"hot",target:p.sellOffer};if(premium>=.1)return{premium,label:"Above average",kind:"warm",target:p.sellOffer};if(premium>=.03)return{premium,label:"Slightly above average",kind:"warm",target:p.sellOffer};if(premium<=-.1)return{premium,label:"Below average",kind:"cold",target:p.sellOffer};return{premium,label:"Near average",kind:"none",target:p.sellOffer}}
 function activity(p){let q=p.quick_status||{};return num(q.buyMovingWeek)+num(q.sellMovingWeek)}
 function evaluate(p){let h=histStats(p.id);if(!hasMinimumSamples(h.buySamples,MIN_HISTORY_POINTS)||!hasMinimumSamples(h.sellSamples,MIN_HISTORY_POINTS)||!h.avgBuy||!p.buyOrder)return{score:null,discount:null,history:h};let discount=(h.avgBuy-p.buyOrder)/h.avgBuy;let price=Math.max(0,Math.min(65,discount*180));let liquidity=Math.min(25,Math.log10(1+Math.max(0,p.weekly))*5);let gap=p.sellOffer>0?Math.max(0,(p.sellOffer-p.buyOrder)/p.sellOffer):1;let spread=p.sellOffer>0&&p.sellOffer>=p.buyOrder?Math.min(10,Math.max(0,10-gap*100)):0;let score=Math.min(100,Math.max(0,Math.round(price+liquidity+spread)));return{score,discount,history:h}}
