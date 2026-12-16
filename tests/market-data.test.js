@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   getHighestBuyOrder,
   getLowestSellOffer,
+  hasMinimumSamples,
   isShardProduct,
   recentHistoryWindow,
   timeWeightedAverage
@@ -61,4 +62,11 @@ test("time-weighted average safely handles empty and single-point histories", ()
   const now = 10 * 60 * 60 * 1000;
   assert.equal(timeWeightedAverage([], now), null);
   assert.equal(timeWeightedAverage([{ t: now - 1000, p: 12 }], now), 12);
+});
+
+
+test("historical comparisons require the configured minimum sample count", () => {
+  assert.equal(hasMinimumSamples(Array(7).fill({ t: 1, p: 1 }), 8), false);
+  assert.equal(hasMinimumSamples(Array(8).fill({ t: 1, p: 1 }), 8), true);
+  assert.equal(hasMinimumSamples(null, 8), false);
 });
