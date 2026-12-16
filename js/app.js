@@ -69,7 +69,9 @@ from "./market-data.js";
     function toggleFavorite(id){if(favorites.has(id))favorites.delete(id);else favorites.add(id);save(FKEY,[...favorites]);$("favoritesOnly").textContent=watchOnly?"★ Watchlist only":"☆ Watchlist only";render()}
     function select(id){selected=id;render();detail(id)}
     function detail(id){let p=products.find(x=>x.id===id);if(!p)return;let e=evaluate(p),h=e.history,sell=sellAdvice(p,h),instant=skytrackStats(id),chartDescription=historyDescription(h.buySamples,h.avgBuy),qty=Math.max(1,Math.floor(num($("quantity").value,1))),tax=1.25,target=p.sellOffer>0?p.sellOffer:0;
-    $("detail").innerHTML=`<div class="panel-title"><h2>${esc(p.name)}</h2><button class="btn secondary icon" id="detailStar" title="Toggle watchlist" aria-label="${
+    $("detail").innerHTML=`<div class="panel-title">
+<h2>${esc(p.name)}</h2>
+<button class="btn secondary icon" id="detailStar" title="Toggle watchlist" aria-label="${
       favorites.has(id)?"Remove ":"Add "
     }
     ${
@@ -78,25 +80,160 @@ from "./market-data.js";
     ${
       favorites.has(id)?" from":" to"
     }
-    watchlist">${favorites.has(id)?"★":"☆"}</button></div><div class="detail-id">${esc(id)}</div><div class="pricegrid"><div class="metric"><span>Highest Buy Order<br><small>Suggested Buy Order price / shard</small></span><strong>${money(p.buyOrder)}</strong></div><div class="metric"><span>Lowest Sell Offer<br><small>Suggested Sell Offer price / shard</small></span><strong>${money(p.sellOffer)}</strong></div><div class="metric"><span>Highest Buy Order vs. 30-day Sell Instantly average</span><strong class="${
+    watchlist">${favorites.has(id)?"★":"☆"}</button>
+</div>
+<div class="detail-id">${esc(id)}</div>
+<div class="pricegrid">
+<div class="metric">
+<span>Highest Buy Order<br>
+<small>Suggested Buy Order price / shard</small>
+</span>
+<strong>${money(p.buyOrder)}</strong>
+</div>
+<div class="metric">
+<span>Lowest Sell Offer<br>
+<small>Suggested Sell Offer price / shard</small>
+</span>
+<strong>${money(p.sellOffer)}</strong>
+</div>
+<div class="metric">
+<span>Highest Buy Order vs. 30-day Sell Instantly average</span>
+<strong class="${
       e.discount>0?"positive":e.discount<0?"negative":""
     }
-    ">${e.discount===null?"Collecting history":(e.discount*100).toFixed(1)+"%"}</strong></div><div class="metric"><span>Opportunity score</span><strong>${e.score===null?"Collecting":e.score+"/100"}</strong></div></div><div class="section"><h3>Sell Offer recommendation</h3><div class="resultbox"><div class="sub">Compare the current Lowest Sell Offer with Skytrack last-30-day time-weighted Buy Instantly prices.</div><div class="big ${
+    ">${e.discount===null?"Collecting history":(e.discount*100).toFixed(1)+"%"}</strong>
+</div>
+<div class="metric">
+<span>Opportunity score</span>
+<strong>${e.score===null?"Collecting":e.score+"/100"}</strong>
+</div>
+</div>
+<div class="section">
+<h3>Sell Offer recommendation</h3>
+<div class="resultbox">
+<div class="sub">Compare the current Lowest Sell Offer with Skytrack last-30-day time-weighted Buy Instantly prices.</div>
+<div class="big ${
       sell.kind==="hot"?"positive":sell.kind==="cold"?"negative":""
     }
-    ">${sell.premium===null?esc(sell.label):esc(sell.label)+" · "+(sell.premium>=0?"+":"")+(sell.premium*100).toFixed(1)+"%"}</div><div class="sub">${sell.target?"Suggested Sell Offer: "+money(sell.target)+" coins per shard (current lowest posted Sell Offer).":"A comparison requires at least "+MIN_HISTORY_POINTS+" recent Buy Instantly observations and a current Lowest Sell Offer."}</div></div><p class="tiny muted">A low Sell Offer is the best currently posted listing price, not a price buyers are guaranteed to pay. It may take longer to fill or may not fill at all. Compare the Highest Buy Order and market activity before choosing your price.</p></div><div class="section"><h3>Market activity</h3><div class="kv"><span>Weekly Bazaar volume*</span><b>${compact(p.weekly)} items</b></div><div class="kv"><span>Buy Orders</span><b>${compact(p.buyOrders)}</b></div><div class="kv"><span>Sell Offers</span><b>${compact(p.sellOrders)}</b></div><div class="kv"><span>Buy Order volume</span><b>${compact(p.buyVolume)}</b></div><div class="kv"><span>Sell Offer volume</span><b>${compact(p.sellVolume)}</b></div><div class="kv"><span>30-day time-weighted Sell Instantly average (historical highest Buy Order proxy)</span><b>${h.avgBuy===null?"Collecting history":money(h.avgBuy)}</b></div><div class="kv"><span>30-day time-weighted Buy Instantly average (historical lowest Sell Offer proxy)</span><b>${h.avgSell===null?"Collecting history":money(h.avgSell)}</b></div><div class="kv"><span>30-day Sell Instantly range</span><b>${h.lowBuy===null?"—":money(h.lowBuy)+" / "+money(h.highBuy)}</b></div><div class="kv"><span>30-day Buy Instantly range</span><b>${h.lowSell===null?"—":money(h.lowSell)+" / "+money(h.highSell)}</b></div><div class="kv"><span>Historical price source</span><b>${esc(h.source)}</b></div><div class="kv"><span>Sell Instantly samples</span><b>${h.buySamples.length}</b></div><div class="kv"><span>Buy Instantly samples</span><b>${h.sellSamples.length}</b></div><p class="tiny muted">*Combined weekly Buy Order and Sell Offer volume from Hypixel. These are item-volume figures, not a count of unique trades.</p></div><div class="section"><h3>Instant trade reference · Skytrack</h3><div class="kv"><span>30-day average Buy Instantly</span><b>${instant.avgInstantBuy===null?"Unavailable":money(instant.avgInstantBuy)}</b></div><div class="kv"><span>30-day average Sell Instantly</span><b>${instant.avgInstantSell===null?"Unavailable":money(instant.avgInstantSell)}</b></div><p class="tiny muted">Skytrack history is used as the historical trend baseline: Sell Instantly (tuple index 2) tracks the best Buy Order side, while Buy Instantly (tuple index 1) tracks the best Sell Offer side. Skytrack's source prices are weighted instant-trade prices, not exact historical top-of-book quotes. Shard Scout time-weights these observations across the last 30 days.</p></div><div class="section"><h3>Bazaar calculator</h3><div class="calcgrid"><div class="field"><label for="calcQty">Shard quantity</label><input class="control" id="calcQty" type="number" min="1" value="${
+    ">${sell.premium===null?esc(sell.label):esc(sell.label)+" · "+(sell.premium>=0?"+":"")+(sell.premium*100).toFixed(1)+"%"}</div>
+<div class="sub">${sell.target?"Suggested Sell Offer: "+money(sell.target)+" coins per shard (current lowest posted Sell Offer).":"A comparison requires at least "+MIN_HISTORY_POINTS+" recent Buy Instantly observations and a current Lowest Sell Offer."}</div>
+</div>
+<p class="tiny muted">A low Sell Offer is the best currently posted listing price, not a price buyers are guaranteed to pay. It may take longer to fill or may not fill at all. Compare the Highest Buy Order and market activity before choosing your price.</p>
+</div>
+<div class="section">
+<h3>Market activity</h3>
+<div class="kv">
+<span>Weekly Bazaar volume*</span>
+<b>${compact(p.weekly)} items</b>
+</div>
+<div class="kv">
+<span>Buy Orders</span>
+<b>${compact(p.buyOrders)}</b>
+</div>
+<div class="kv">
+<span>Sell Offers</span>
+<b>${compact(p.sellOrders)}</b>
+</div>
+<div class="kv">
+<span>Buy Order volume</span>
+<b>${compact(p.buyVolume)}</b>
+</div>
+<div class="kv">
+<span>Sell Offer volume</span>
+<b>${compact(p.sellVolume)}</b>
+</div>
+<div class="kv">
+<span>30-day time-weighted Sell Instantly average (historical highest Buy Order proxy)</span>
+<b>${h.avgBuy===null?"Collecting history":money(h.avgBuy)}</b>
+</div>
+<div class="kv">
+<span>30-day time-weighted Buy Instantly average (historical lowest Sell Offer proxy)</span>
+<b>${h.avgSell===null?"Collecting history":money(h.avgSell)}</b>
+</div>
+<div class="kv">
+<span>30-day Sell Instantly range</span>
+<b>${h.lowBuy===null?"—":money(h.lowBuy)+" / "+money(h.highBuy)}</b>
+</div>
+<div class="kv">
+<span>30-day Buy Instantly range</span>
+<b>${h.lowSell===null?"—":money(h.lowSell)+" / "+money(h.highSell)}</b>
+</div>
+<div class="kv">
+<span>Historical price source</span>
+<b>${esc(h.source)}</b>
+</div>
+<div class="kv">
+<span>Sell Instantly samples</span>
+<b>${h.buySamples.length}</b>
+</div>
+<div class="kv">
+<span>Buy Instantly samples</span>
+<b>${h.sellSamples.length}</b>
+</div>
+<p class="tiny muted">*Combined weekly Buy Order and Sell Offer volume from Hypixel. These are item-volume figures, not a count of unique trades.</p>
+</div>
+<div class="section">
+<h3>Instant trade reference · Skytrack</h3>
+<div class="kv">
+<span>30-day average Buy Instantly</span>
+<b>${instant.avgInstantBuy===null?"Unavailable":money(instant.avgInstantBuy)}</b>
+</div>
+<div class="kv">
+<span>30-day average Sell Instantly</span>
+<b>${instant.avgInstantSell===null?"Unavailable":money(instant.avgInstantSell)}</b>
+</div>
+<p class="tiny muted">Skytrack history is used as the historical trend baseline: Sell Instantly (tuple index 2) tracks the best Buy Order side, while Buy Instantly (tuple index 1) tracks the best Sell Offer side. Skytrack's source prices are weighted instant-trade prices, not exact historical top-of-book quotes. Shard Scout time-weights these observations across the last 30 days.</p>
+</div>
+<div class="section">
+<h3>Bazaar calculator</h3>
+<div class="calcgrid">
+<div class="field">
+<label for="calcQty">Shard quantity</label>
+<input class="control" id="calcQty" type="number" min="1" value="${
       qty
     }
-    "></div><div class="field"><label for="buyPrice">Buy Order target price / shard</label><input class="control" id="buyPrice" type="number" min="0" step="any" value="${
+    ">
+</div>
+<div class="field">
+<label for="buyPrice">Buy Order target price / shard</label>
+<input class="control" id="buyPrice" type="number" min="0" step="any" value="${
       p.buyOrder||0
     }
-    "></div><div class="field"><label for="sellPrice">Sell Offer target price / shard</label><input class="control" id="sellPrice" type="number" min="0" step="any" value="${
+    ">
+</div>
+<div class="field">
+<label for="sellPrice">Sell Offer target price / shard</label>
+<input class="control" id="sellPrice" type="number" min="0" step="any" value="${
       target?target.toFixed(2):0
     }
-    "></div><div class="field"><label for="tax">Bazaar tax (%)</label><input class="control" id="tax" type="number" min="0" max="100" step=".05" value="${
+    ">
+</div>
+<div class="field">
+<label for="tax">Bazaar tax (%)</label>
+<input class="control" id="tax" type="number" min="0" max="100" step=".05" value="${
       tax
     }
-    "></div></div><div class="resultbox"><div class="sub">Estimated profit after Bazaar tax</div><div class="big" id="profit">—</div><div class="sub" id="profitMeta">Enter your intended prices and quantity.</div></div><p class="tiny muted">Assumes your Buy Order fills at the target price and your Sell Offer later fills at its target price. The Lowest Sell Offer may still be above the Highest Buy Order, and neither order is guaranteed to fill. Does not account for waiting time, orders ahead of yours, price changes, or other costs.</p></div><div class="section"><h3>Highest Buy Order history</h3><canvas id="historyChart" width="620" height="180" role="img" aria-label="Line chart of Buy Order-side instant-trade prices over the last 30 days"></canvas><p class="chart-summary" id="historyChartSummary">${esc(chartDescription)}</p><div class="chart-meta"><span id="chartCount">${h.buySamples.length} price samples</span><span>Last 30 days of Skytrack history · ${esc(h.source)}</span></div></div><p class="tiny muted">The score is a sorting heuristic, not a recommendation or a guaranteed return. Historical trend data is loaded from Skytrack; live best-order prices refresh from Hypixel every 30 seconds.</p>`;
+    ">
+</div>
+</div>
+<div class="resultbox">
+<div class="sub">Estimated profit after Bazaar tax</div>
+<div class="big" id="profit">—</div>
+<div class="sub" id="profitMeta">Enter your intended prices and quantity.</div>
+</div>
+<p class="tiny muted">Assumes your Buy Order fills at the target price and your Sell Offer later fills at its target price. The Lowest Sell Offer may still be above the Highest Buy Order, and neither order is guaranteed to fill. Does not account for waiting time, orders ahead of yours, price changes, or other costs.</p>
+</div>
+<div class="section">
+<h3>Highest Buy Order history</h3>
+<canvas id="historyChart" width="620" height="180" role="img" aria-label="Line chart of Buy Order-side instant-trade prices over the last 30 days">
+</canvas>
+<p class="chart-summary" id="historyChartSummary">${esc(chartDescription)}</p>
+<div class="chart-meta">
+<span id="chartCount">${h.buySamples.length} price samples</span>
+<span>Last 30 days of Skytrack history · ${esc(h.source)}</span>
+</div>
+</div>
+<p class="tiny muted">The score is a sorting heuristic, not a recommendation or a guaranteed return. Historical trend data is loaded from Skytrack; live best-order prices refresh from Hypixel every 30 seconds.</p>`;
     $("detailStar").addEventListener("click",()=>toggleFavorite(id));["calcQty","buyPrice","sellPrice","tax"].forEach(x=>$(x).addEventListener("input",calcProfit));calcProfit();drawChart(h.buySamples)}
     function calcProfit(){let qty=Math.max(0,num($("calcQty").value)),buy=Math.max(0,num($("buyPrice").value)),sell=Math.max(0,num($("sellPrice").value)),tax=Math.min(100,Math.max(0,num($("tax").value)))/100,cost=qty*buy,proceeds=qty*sell*(1-tax),profit=proceeds-cost,roi=cost>0?profit/cost*100:0;$("profit").textContent=money(profit)+" coins";$("profit").className="big "+(profit>0?"positive":profit<0?"negative":"");$("profitMeta").textContent="Buy cost "+money(cost)+" · after-tax proceeds "+money(proceeds)+" · ROI "+(cost>0?roi.toFixed(2)+"%":"—")}
     function drawChart(arr){let c=$("historyChart");if(!c)return;let x=c.getContext("2d"),w=c.width,h=c.height,rootStyle=getComputedStyle(document.documentElement),font=getComputedStyle(document.body).fontFamily,token=(name,fallback)=>rootStyle.getPropertyValue(name).trim()||fallback;x.clearRect(0,0,w,h);x.fillStyle=token("--chart-bg","#091321");x.fillRect(0,0,w,h);if(arr.length<2){x.fillStyle=token("--chart-label","#9fb0c7");x.font="14px "+font;x.fillText("Waiting for more price history…",18,92);return}let lo=Infinity,hi=-Infinity;for(const point of arr){if(point.p<lo)lo=point.p;if(point.p>hi)hi=point.p}let span=hi-lo||Math.max(1,hi*.02),pad=28;x.strokeStyle=token("--chart-grid","#2b405e");for(let i=0;i<4;i++){let y=pad+i*(h-2*pad)/3;x.beginPath();x.moveTo(pad,y);x.lineTo(w-pad,y);x.stroke()}x.strokeStyle=token("--chart-line","#75a9e8");x.lineWidth=2.5;x.beginPath();arr.forEach((a,i)=>{let px=pad+i*(w-2*pad)/(arr.length-1),py=h-pad-(a.p-lo)/span*(h-2*pad);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();x.fillStyle=token("--chart-label","#9fb0c7");x.font="12px "+font;x.fillText(money(hi),pad,17);x.fillText(money(lo),pad,h-7)}
