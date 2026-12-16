@@ -1,6 +1,6 @@
 # Quality, accessibility, and security audit
 
-**Audited version:** v0.7.0  
+**Audited version:** v0.7.1  
 **Audit scope:** all tracked application source, tests, validation scripts, GitHub Actions workflow, and project documentation on the follow-up branch.
 
 ## Overall assessment
@@ -53,7 +53,7 @@ Earlier audit sections still described the chart as lacking a text summary and t
 - Skytrack lookups use at most six concurrent requests and refresh every five minutes.
 - No third-party runtime library or build step is required.
 - The market table is rendered from the filtered products, with a detail/chart panel for the selected shard.
-- The application HTML and JavaScript previously used very long lines that made review and debugging difficult. This follow-up reformats both with consistent indentation and readable block structure.
+- The application HTML was expanded into consistently indented markup. Compressed JavaScript statements were separated onto individual lines where safe; complex generated markup remains a template literal.
 - The stylesheet, market-data helpers, tests, validation script, package metadata, and documentation were also reviewed. They already use readable line-based formatting; only minor whitespace cleanup was needed, so they were not needlessly rewritten.
 
 ## Automated verification
