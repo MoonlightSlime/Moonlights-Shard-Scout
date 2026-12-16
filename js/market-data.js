@@ -57,3 +57,8 @@ export function timeWeightedAverage(samples, now = Date.now(), windowMs = DEFAUL
   }
   return elapsedTotal > 0 ? weightedTotal / elapsedTotal : recent[recent.length - 1].p;
 }
+
+
+export function hasMinimumSamples(samples, minimum = 8) {
+  return Array.isArray(samples) && Number.isInteger(minimum) && minimum > 0 && samples.length >= minimum;
+}

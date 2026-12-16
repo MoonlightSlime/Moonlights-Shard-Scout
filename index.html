@@ -1,52 +1,170 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#080d16">
-<meta name="description" content="Find Hypixel SkyBlock shards for patient Buy Orders and Sell Offers using the highest posted Buy Order and lowest posted Sell Offer.">
-<title>Shard Scout — Hypixel SkyBlock Bazaar</title>
-<link rel="stylesheet" href="css/styles.css">
-</head>
-<body>
-<header><div class="head"><div><div class="brand"><div class="mark">S</div><h1>Shard Scout <small>v0.7.0</small></h1></div><p class="subtitle">Find shards for patient Buy Orders and Sell Offers. Compare the highest posted Buy Order with the lowest posted Sell Offer, then estimate potential profit.</p></div><div class="head-actions"><span class="pill">Hypixel live Bazaar</span><span class="pill">Skytrack price history</span><span class="pill">Refreshes every 30s</span></div></div></header>
-<main>
-<section class="toolbar">
-<div class="field search"><label for="search">Find a shard</label><input class="control" id="search" type="search" placeholder="Search by in-game name or item ID…"></div>
-<button class="btn" id="refresh">↻ Refresh data</button>
-<button class="btn secondary" id="favoritesOnly" aria-pressed="false">☆ Watchlist only</button>
-</section>
-<div class="statusline"><div class="status" role="status" aria-live="polite"><i class="dot" id="dot" aria-hidden="true"></i><span id="status">Connecting to Hypixel…</span></div><span id="updated">Waiting for first update</span><span id="staleNotice" class="stale-notice" hidden aria-live="polite"></span></div>
-<section class="stats">
-<div class="stat"><div class="label">Shards found</div><div class="value" id="count">—</div><div class="hint">Available in the Bazaar</div></div>
-<div class="stat"><div class="label">Highest Buy Order across shards</div><div class="value" id="cheapest">—</div><div class="hint">Lowest current top Buy Order among eligible shards</div></div>
-<div class="stat"><div class="label">Best opportunity score</div><div class="value" id="topScore">—</div><div class="hint">At least 8 Skytrack historical samples on both sides</div></div>
-<div class="stat"><div class="label">Shards with order history</div><div class="value" id="historyCount">—</div><div class="hint">Both instant-price histories from the last 30 days</div></div>
-</section>
-<section class="panel filters">
-<div class="field"><label for="sort">Sort results</label><select class="control" id="sort"><option value="score">Best opportunity score</option><option value="buyOrder">Lowest to highest Buy Order price</option><option value="discount">Most below the 30-day Sell Instantly average</option><option value="sell">Lowest Sell Offer vs. average</option><option value="low">Lowest 30-day Sell Instantly price</option><option value="volume">Most weekly Bazaar volume</option><option value="spread">Largest gap between Highest Buy Order and Lowest Sell Offer</option></select></div>
-<div class="field"><label for="minVolume">Minimum Weekly Bazaar Volume</label><input class="control" id="minVolume" type="number" min="0" value="0"></div>
-<div class="field"><label for="quantity">Shard quantity</label><input class="control" id="quantity" type="number" min="1" step="1" value="64"></div>
-<div class="field"><label for="maxBuyOrder">Maximum Buy Order price</label><input class="control" id="maxBuyOrder" type="number" min="0" step="any" placeholder="No limit"></div>
-<label class="toggle"><input type="checkbox" id="hideUntracked"> Hide shards without enough history</label>
-</section>
-<section class="layout">
-<div class="panel">
-<div class="panel-title"><h2>Shard market</h2><span class="tiny muted" id="shown">—</span></div>
-<div class="table-wrap"><table><caption class="sr-only">Live Hypixel SkyBlock shard prices for patient Buy Orders and Sell Offers, Skytrack historical averages, and market signals</caption><thead><tr><th>Shard</th><th>Score</th><th>Highest Buy Order</th><th>Lowest Sell Offer</th><th>30-day Sell Instantly average</th><th>Highest Buy Order vs. average</th><th>Lowest Sell Offer vs. average</th><th>Weekly Bazaar volume</th><th>Buy Order cost</th></tr></thead><tbody id="rows"><tr><td colspan="9" class="empty">Loading shard market…</td></tr></tbody></table></div>
-<p class="market-hint tiny muted">Use the Highest Buy Order as your suggested Buy Order price and the Lowest Sell Offer as your suggested Sell Offer price. Select a shard for its calculator and price history; star it to add it to your watchlist.</p>
-</div>
-<aside class="panel detail" id="detail"><div class="empty">Choose a shard from the market to inspect it.</div></aside>
-</section>
-<section class="panel help">
-<div class="panel-title"><h2>How to read the market</h2><span class="tiny muted">Quick guide</span></div>
-<details open><summary>Which prices should I use for my orders?</summary><p><b>Highest Buy Order</b> is the highest currently posted Buy Order. Shard Scout uses it as the suggested price to place your own Buy Order. <b>Lowest Sell Offer</b> is the cheapest currently posted Sell Offer. Shard Scout uses it as the suggested price to list your Sell Offer. These are patient limit-order targets and may take a long time to fill. They are different from instant trades: <b>Buy Instantly</b> uses the Lowest Sell Offer, while <b>Sell Instantly</b> uses the Highest Buy Order.</p></details>
-<details><summary>How does the opportunity score work?</summary><p>The 0–100 score is a sorting guide: up to 65 points when the Highest Buy Order is below its 30-day time-weighted Skytrack average, up to 25 for weekly Bazaar volume, and up to 10 based on the gap between the Highest Buy Order and Lowest Sell Offer. A score requires at least eight samples for both order prices. It cannot predict whether an order will fill or make a profit.</p></details>
-<details><summary>Where do item names and price history come from?</summary><p>Shard names and live order prices come from Hypixel. Current Highest Buy Order and Lowest Sell Offer prices come from Hypixel and refresh every 30 seconds. Historical trends use only the last 30 days of Skytrack data. Skytrack provides recent history for <b>Buy Instantly</b> and <b>Sell Instantly</b>. Sell Instantly history is the historical Buy Order-side trend; Buy Instantly history is the historical Sell Offer-side trend. These are weighted historical prices, not exact historical best-order quotes. All history is recorded market data, not completed trades.</p></details>
-<details><summary>How should I read the Sell Offer comparison?</summary><p>It compares the current Lowest Sell Offer with the last-30-day time-weighted Skytrack Buy Instantly average. A Lowest Sell Offer that is 10% or more above its last-30-day time-weighted Buy Instantly average is marked Above Average. At 20% or more, it is marked Far Above Average. The suggested Sell Offer price matches the current lowest posted Sell Offer. This is the best currently posted Sell Offer, not a guaranteed sale price; buyers may not pay it, and your offer may take longer to fill.</p></details><details><summary>What is included?</summary><p>Only shards available through the Bazaar are included. Prismarine and Enchanted Prismarine Shards are excluded. The page is read-only: it does not connect to your account or place orders.</p></details>
-</section>
-</main>
-<footer class="foot">Shard Scout is an independent community tool and is not affiliated with Hypixel. Data may be delayed or incomplete. Always check the in-game Bazaar before placing an order.</footer>
-<script src="js/app.js" type="module"></script>
-</body>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080d16">
+    <meta name="description" content="Find Hypixel SkyBlock shards for patient Buy Orders and Sell Offers using the highest posted Buy Order and lowest posted Sell Offer.">
+    <title>Shard Scout — Hypixel SkyBlock Bazaar</title>
+    <link rel="stylesheet" href="css/styles.css">
+  </head>
+  <body>
+    <header>
+      <div class="head">
+        <div>
+          <div class="brand">
+            <div class="mark">S</div>
+            <h1>Shard Scout <small>v0.7.1</small></h1>
+          </div>
+          <p class="subtitle">Find shards for patient Buy Orders and Sell Offers. Compare the highest posted Buy Order with the lowest posted Sell Offer, then estimate potential profit.</p>
+        </div>
+        <div class="head-actions">
+          <span class="pill">Hypixel live Bazaar</span>
+          <span class="pill">Skytrack price history</span>
+          <span class="pill">Refreshes every 30s</span>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="toolbar">
+        <div class="field search">
+          <label for="search">Find a shard</label>
+          <input class="control" id="search" type="search" placeholder="Search by in-game name or item ID…">
+        </div>
+        <button class="btn" id="refresh">↻ Refresh data</button>
+        <button class="btn secondary" id="favoritesOnly" aria-pressed="false">☆ Watchlist only</button>
+      </section>
+
+      <div class="statusline">
+        <div class="status" role="status" aria-live="polite">
+          <i class="dot" id="dot" aria-hidden="true"></i>
+          <span id="status">Connecting to Hypixel…</span>
+        </div>
+        <span id="updated">Waiting for first update</span>
+        <span id="staleNotice" class="stale-notice" hidden aria-live="polite"></span>
+      </div>
+
+      <section class="stats">
+        <div class="stat">
+          <div class="label">Shards found</div>
+          <div class="value" id="count">—</div>
+          <div class="hint">Available in the Bazaar</div>
+        </div>
+        <div class="stat">
+          <div class="label">Highest Buy Order across shards</div>
+          <div class="value" id="cheapest">—</div>
+          <div class="hint">Lowest current top Buy Order among eligible shards</div>
+        </div>
+        <div class="stat">
+          <div class="label">Best opportunity score</div>
+          <div class="value" id="topScore">—</div>
+          <div class="hint">At least 8 Skytrack historical samples on both sides</div>
+        </div>
+        <div class="stat">
+          <div class="label">Shards with order history</div>
+          <div class="value" id="historyCount">—</div>
+          <div class="hint">Both instant-price histories from the last 30 days</div>
+        </div>
+      </section>
+
+      <section class="panel filters">
+        <div class="field">
+          <label for="sort">Sort results</label>
+          <select class="control" id="sort">
+            <option value="score">Best opportunity score</option>
+            <option value="buyOrder">Lowest to highest Buy Order price</option>
+            <option value="discount">Most below the 30-day Sell Instantly average</option>
+            <option value="sell">Lowest Sell Offer vs. average</option>
+            <option value="low">Lowest 30-day Sell Instantly price</option>
+            <option value="volume">Most weekly Bazaar volume</option>
+            <option value="spread">Largest gap between Highest Buy Order and Lowest Sell Offer</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="minVolume">Minimum Weekly Bazaar Volume</label>
+          <input class="control" id="minVolume" type="number" min="0" value="0">
+        </div>
+        <div class="field">
+          <label for="quantity">Shard quantity</label>
+          <input class="control" id="quantity" type="number" min="1" step="1" value="64">
+        </div>
+        <div class="field">
+          <label for="maxBuyOrder">Maximum Buy Order price</label>
+          <input class="control" id="maxBuyOrder" type="number" min="0" step="any" placeholder="No limit">
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="hideUntracked">
+          Hide shards without enough history
+        </label>
+      </section>
+
+      <section class="layout">
+        <div class="panel">
+          <div class="panel-title">
+            <h2>Shard market</h2>
+            <span class="tiny muted" id="shown">—</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <caption class="sr-only">Live Hypixel SkyBlock shard prices for patient Buy Orders and Sell Offers, Skytrack historical averages, and market signals</caption>
+              <thead>
+                <tr>
+                  <th>Shard</th>
+                  <th>Score</th>
+                  <th>Highest Buy Order</th>
+                  <th>Lowest Sell Offer</th>
+                  <th>30-day Sell Instantly average</th>
+                  <th>Highest Buy Order vs. average</th>
+                  <th>Lowest Sell Offer vs. average</th>
+                  <th>Weekly Bazaar volume</th>
+                  <th>Buy Order cost</th>
+                </tr>
+              </thead>
+              <tbody id="rows">
+                <tr>
+                  <td colspan="9" class="empty">Loading shard market…</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="market-hint tiny muted">Use the Highest Buy Order as your suggested Buy Order price and the Lowest Sell Offer as your suggested Sell Offer price. Select a shard for its calculator and price history; star it to add it to your watchlist.</p>
+        </div>
+
+        <aside class="panel detail" id="detail">
+          <div class="empty">Choose a shard from the market to inspect it.</div>
+        </aside>
+      </section>
+
+      <section class="panel help">
+        <div class="panel-title">
+          <h2>How to read the market</h2>
+          <span class="tiny muted">Quick guide</span>
+        </div>
+        <details open>
+          <summary>Which prices should I use for my orders?</summary>
+          <p><b>Highest Buy Order</b> is the highest currently posted Buy Order. Shard Scout uses it as the suggested price to place your own Buy Order. <b>Lowest Sell Offer</b> is the cheapest currently posted Sell Offer. Shard Scout uses it as the suggested price to list your Sell Offer. These are patient limit-order targets and may take a long time to fill. They are different from instant trades: <b>Buy Instantly</b> uses the Lowest Sell Offer, while <b>Sell Instantly</b> uses the Highest Buy Order.</p>
+        </details>
+        <details>
+          <summary>How does the opportunity score work?</summary>
+          <p>The 0–100 score is a sorting guide: up to 65 points when the Highest Buy Order is below its 30-day time-weighted Skytrack average, up to 25 for weekly Bazaar volume, and up to 10 based on the gap between the Highest Buy Order and Lowest Sell Offer. A score requires at least eight samples for both order prices. It cannot predict whether an order will fill or make a profit.</p>
+        </details>
+        <details>
+          <summary>Where do item names and price history come from?</summary>
+          <p>Shard names and live order prices come from Hypixel. Current Highest Buy Order and Lowest Sell Offer prices come from Hypixel and refresh every 30 seconds. Historical trends use only the last 30 days of Skytrack data. Skytrack provides recent history for <b>Buy Instantly</b> and <b>Sell Instantly</b>. Sell Instantly history is the historical Buy Order-side trend; Buy Instantly history is the historical Sell Offer-side trend. These are weighted historical prices, not exact historical best-order quotes. All history is recorded market data, not completed trades.</p>
+        </details>
+        <details>
+          <summary>How should I read the Sell Offer comparison?</summary>
+          <p>It compares the current Lowest Sell Offer with the last-30-day time-weighted Skytrack Buy Instantly average. A Lowest Sell Offer that is 10% or more above its last-30-day time-weighted Buy Instantly average is marked Above Average. At 20% or more, it is marked Far Above Average. The suggested Sell Offer price matches the current lowest posted Sell Offer. This is the best currently posted Sell Offer, not a guaranteed sale price; buyers may not pay it, and your offer may take longer to fill.</p>
+        </details>
+        <details>
+          <summary>What is included?</summary>
+          <p>Only shards available through the Bazaar are included. Prismarine and Enchanted Prismarine Shards are excluded. The page is read-only: it does not connect to your account or place orders.</p>
+        </details>
+      </section>
+    </main>
+
+    <footer class="foot">Shard Scout is an independent community tool and is not affiliated with Hypixel. Data may be delayed or incomplete. Always check the in-game Bazaar before placing an order.</footer>
+    <script src="js/app.js" type="module"></script>
+  </body>
 </html>
