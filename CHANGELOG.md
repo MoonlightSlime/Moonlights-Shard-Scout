@@ -2,6 +2,17 @@
 
 All notable user-facing changes to Shard Scout are documented here.
 
+## [0.7.1] - 2026-12-16
+
+### Fixed
+- Require at least eight recent Buy Instantly observations before showing a Sell Offer comparison, matching the opportunity score's minimum-history threshold.
+- Show a clear retry-oriented error in the market table when the initial Hypixel Bazaar request fails.
+
+### Improved
+- Reformat the application HTML and split compressed JavaScript statements for easier review and maintenance.
+- Review repository-wide readability, including stylesheets, tests, scripts, workflows, and documentation; preserve files that were already consistently formatted.
+
+
 ## [0.7.0] - 2026-12-15
 
 ### Added
