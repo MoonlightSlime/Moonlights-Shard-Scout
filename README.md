@@ -1,6 +1,7 @@
 # Shard Scout
 
-A read-only Hypixel SkyBlock Bazaar tool for finding shard Buy Order targets and Sell Offer targets, comparing recent 30-day price trends, and estimating potential profit.
+A read-only Hypixel SkyBlock Bazaar tool for finding shard Buy Order targets and Sell Offer targets,
+comparing recent 30-day price trends, and estimating potential profit.
 
 **Live site:** https://moonlightslime.github.io/Moonlights-Shard-Scout/
 
@@ -53,7 +54,10 @@ Then open http://localhost:8000.
 Run validation locally with `npm test` and `npm run check` (Node.js 22+). Node.js 22+ is only needed to run the built-in tests and checks.
 
 ## Data and privacy
-Shard Scout uses public Hypixel Bazaar and item-resource endpoints plus Skytrack instant-trade history. It does not ask for a Minecraft or Hypixel login, connect to a player account, or place orders. Only the watchlist is stored in this browser's local storage; price history is loaded from Skytrack.
+Shard Scout uses public Hypixel Bazaar and item-resource endpoints plus Skytrack instant-trade
+history. It does not ask for a Minecraft or Hypixel login, connect to a player account, or place
+orders. Only the watchlist is stored in this browser's local storage; price history is loaded from
+Skytrack.
 
 See [Data sources and interpretation](docs/DATA-SOURCES.md).
 
