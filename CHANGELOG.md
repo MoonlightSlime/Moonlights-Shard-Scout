@@ -5,7 +5,8 @@ All notable user-facing changes to Shard Scout are documented here.
 ## [0.7.0] - 2026-12-15
 
 ### Added
-- A 30-day historical market view with time-weighted Skytrack averages for more useful recent trend comparisons.
+- A 30-day historical market view with time-weighted Skytrack averages for more useful recent
+  trend comparisons.
 - A visible historical chart summary with observation count, date range, average, and observed price range.
 - Labeled shard cards on narrow screens for a more usable mobile layout.
 
@@ -18,7 +19,9 @@ All notable user-facing changes to Shard Scout are documented here.
 ### Fixed
 - Corrected Hypixel order-book sides: the Highest Buy Order is selected from `sell_summary`, and the Lowest Sell Offer is selected from `buy_summary`.
 - Corrected labels, table values, calculator defaults, filters, spread calculations, and recommendations to use the proper order-book sides.
-- Limited Skytrack history, averages, ranges, and charts to the latest 30 days; historical Sell Instantly data informs the Buy Order-side trend, while Buy Instantly data informs the Sell Offer-side trend.
+- Limited Skytrack history, averages, ranges, and charts to the latest 30 days. Historical Sell
+  Instantly data informs the Buy Order-side trend, while Buy Instantly data informs the Sell Offer-
+  side trend.
 - Added a visible stale-price warning after failed live refreshes, preserving the last successful update time.
 - Clarified that Skytrack historical instant prices are weighted trend data, not exact archived best-order quotes.
 - Removed the seven-day browser-local sampling dependency.
