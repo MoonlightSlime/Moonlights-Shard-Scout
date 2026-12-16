@@ -1,4 +1,5 @@
 import { getHighestBuyOrder, getLowestSellOffer, hasMinimumSamples, isShardProduct, recentHistoryWindow, timeWeightedAverage } from "./market-data.js";
+
 (()=>{"use strict";
 const BAZAAR="https://api.hypixel.net/v2/skyblock/bazaar",ITEMS="https://api.hypixel.net/v2/resources/skyblock/items",HISTORY="https://skytrack.twango.dev/data/items/",FKEY="shardScoutWatchlist_v1",MIN_HISTORY_POINTS=8,HISTORY_WINDOW_MS=30*24*60*60*1000;
 const $=id=>document.getElementById(id);let products=[],names={},skytrackInstantSellHistory={},skytrackInstantBuyHistory={},historyLoaded=new Set(),favorites=new Set(loadStringArray(FKEY)),selected="",busy=false,watchOnly=false,historyBusy=false,storageWarning=false,lastSuccessfulRefresh=0;
