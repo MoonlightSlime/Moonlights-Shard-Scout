@@ -68,7 +68,7 @@ out.push({id,name:names[id]||fallbackName(id),buyOrder,sellOffer,gap:buyOrder>0&
 function slugFor(id){return id.toLowerCase().replaceAll("_","-").replaceAll(":",".")}
 async function loadExternalHistory(force=false){if(historyBusy)return;
 historyBusy=true;
-let now=Date.now(),queue=products.filter(p=>force||(!historyLoaded.has(p.id)&&(historyRetryAfter[p.id]||0)<=now));
+let now=Date.now(),queue=products.filter(p=>force||((!historyLoaded.has(p.id)||historyStatus[p.id]==="error")&&(historyRetryAfter[p.id]||0)<=now));
 let cursor=0;
 let workers=Array.from({length:6},async()=>{while(cursor<queue.length){let p=queue[cursor++];
 historyStatus[p.id]="loading";
