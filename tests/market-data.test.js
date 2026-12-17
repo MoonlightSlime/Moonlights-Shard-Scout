@@ -4,6 +4,7 @@ import {
   getHighestBuyOrder,
   getLowestSellOffer,
   hasMinimumSamples,
+  hasOpportunityScoreHistory,
   isShardProduct,
   recentHistoryWindow,
   timeWeightedAverage
@@ -69,4 +70,12 @@ test("historical comparisons require the configured minimum sample count", () =>
   assert.equal(hasMinimumSamples(Array(7).fill({ t: 1, p: 1 }), 8), false);
   assert.equal(hasMinimumSamples(Array(8).fill({ t: 1, p: 1 }), 8), true);
   assert.equal(hasMinimumSamples(null, 8), false);
+});
+
+
+test("opportunity score history only requires Sell Instantly samples and a current Buy Order", () => {
+  assert.equal(hasOpportunityScoreHistory(Array(8).fill({ t: 1, p: 1 }), 10), true);
+  assert.equal(hasOpportunityScoreHistory(Array(7).fill({ t: 1, p: 1 }), 10), false);
+  assert.equal(hasOpportunityScoreHistory(Array(8).fill({ t: 1, p: 1 }), 0), false);
+  assert.equal(hasOpportunityScoreHistory(null, 10), false);
 });

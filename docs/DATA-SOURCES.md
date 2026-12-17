@@ -23,8 +23,8 @@
 - Historical averages are time-weighted: each observation contributes according to the time until the next observation. This avoids allowing denser raw samples to dominate hourly or daily periods merely because they contain more rows.
 
 ## Signals and limitations
-- The opportunity score compares the current Highest Buy Order with Skytrack's last-30-day time-weighted Sell Instantly average, then considers weekly Bazaar volume and the spread to the current Lowest Sell Offer.
-- The Sell Offer signal compares the current Lowest Sell Offer with Skytrack's last-30-day time-weighted Buy Instantly average.
+- The opportunity score requires at least eight Sell Instantly observations and compares the current Highest Buy Order with Skytrack's last-30-day time-weighted Sell Instantly average, then considers weekly Bazaar volume and the spread to the current Lowest Sell Offer. It does not require Buy Instantly history.
+- The Sell Offer signal independently requires at least eight Buy Instantly observations and compares the current Lowest Sell Offer with Skytrack's last-30-day time-weighted Buy Instantly average.
 - These are trend-based heuristics, not forecasts. Skytrack's weighted instant prices do not reveal the exact best posted order at every historical moment.
 - The calculator assumes the entered Buy Order and Sell Offer prices are achieved and applies only the configured Sell Offer tax. It does not model queue position, fill time, market movement, or other costs.
 - The app is read-only and never places Bazaar orders.

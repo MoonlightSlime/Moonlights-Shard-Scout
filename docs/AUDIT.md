@@ -12,9 +12,9 @@ The main remaining confidence gap is browser-level verification: the automated s
 ## Findings addressed in this audit follow-up
 
 ### Medium — Sell Offer comparison could appear with too little history
-The opportunity score already required at least eight observations on both historical sides, but the Sell Offer comparison could produce a signal from a single Buy Instantly observation. That made the two market signals use different confidence thresholds.
+The opportunity score incorrectly required eight observations from both historical sides even though its calculation only uses the Sell Instantly history. Separately, failed Skytrack requests were marked as loaded before success, preventing normal refreshes from retrying them.
 
-**Change:** the Sell Offer comparison now also requires at least eight recent Buy Instantly observations. Until enough data exists, it displays a clear history-building state rather than a percentage signal. A shared helper and regression test cover the minimum-sample rule.
+**Change:** the opportunity score now requires only eight recent Sell Instantly observations, while the Sell Offer comparison independently requires eight Buy Instantly observations. Skytrack fetch failures remain retryable, use a one-minute backoff, and display a distinct failure state. Successful empty responses are cached as completed so genuinely unavailable history is not fetched every refresh. Regression tests cover the score threshold.
 
 ### Low — initial Bazaar failures left a permanent loading message
 If the first Hypixel Bazaar request failed, the status line showed an error but the market table remained on “Loading shard market…”. The existing empty-state helper was not called.
@@ -35,7 +35,7 @@ Earlier audit sections still described the chart as lacking a text summary and t
 - Skytrack tuple index 2 (Sell Instantly) is used for the Buy Order-side historical trend; tuple index 1 (Buy Instantly) is used for the Sell Offer-side trend.
 - Historical Skytrack values are weighted instant-trade prices, not archived exact top-of-book quotes.
 - Time-weighted averages weight each in-window observation by the duration until the next observation. If a shard has no observation near the start of the 30-day window, the average covers only the observed portion of the window; the app does not fabricate missing prices.
-- The opportunity score remains a heuristic and does not model order queue position, fill time, future supply, updates, or guaranteed profit.
+- The opportunity score requires eight Sell Instantly observations because that is the historical series used in its price comparison; it does not require Buy Instantly observations. The Sell Offer comparison separately requires eight Buy Instantly observations. The score remains a heuristic and does not model order queue position, fill time, future supply, updates, or guaranteed profit.
 - The calculator assumes both target prices are achieved and applies the entered Bazaar tax; it does not model queue position, waiting time, market movement, or other costs.
 
 ## Security and privacy review
@@ -50,7 +50,7 @@ Earlier audit sections still described the chart as lacking a text summary and t
 ## Performance and maintainability
 
 - Bazaar requests have a 12-second timeout and refresh every 30 seconds.
-- Skytrack lookups use at most six concurrent requests and refresh every five minutes.
+- Skytrack lookups use at most six concurrent requests, refresh every five minutes, and retry failed item requests after a one-minute backoff. Successful empty responses are retained as completed lookups until the next forced refresh.
 - No third-party runtime library or build step is required.
 - The market table is rendered from the filtered products, with a detail/chart panel for the selected shard.
 - The application HTML was expanded into consistently indented markup. Compressed JavaScript statements were separated onto individual lines where safe; complex generated markup remains a template literal.
