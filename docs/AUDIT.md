@@ -12,7 +12,7 @@ The main remaining confidence gap is browser-level verification: the automated s
 ## Findings addressed in this audit follow-up
 
 ### Medium — Sell Offer comparison could appear with too little history
-The opportunity score incorrectly required four observations from both historical sides even though its calculation only uses the Sell Instantly history. Separately, failed Skytrack requests were marked as loaded before success, preventing normal refreshes from retrying them.
+The opportunity score incorrectly required eight observations from both historical sides even though its calculation only uses the Sell Instantly history. Separately, failed Skytrack requests were marked as loaded before success, preventing normal refreshes from retrying them.
 
 **Change:** the opportunity score now requires only four recent Sell Instantly observations, while the Sell Offer comparison independently requires four Buy Instantly observations. Skytrack fetch failures remain retryable, use a one-minute backoff, and display a distinct failure state. Successful empty responses are cached as completed so genuinely unavailable history is not fetched every refresh. Regression tests cover the score threshold.
 
