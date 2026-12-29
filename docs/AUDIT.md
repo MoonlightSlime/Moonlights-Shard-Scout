@@ -14,7 +14,7 @@ The main remaining confidence gap is browser-level verification: the automated s
 ### Medium — Sell Offer comparison could appear with too little history
 The opportunity score incorrectly required four observations from both historical sides even though its calculation only uses the Sell Instantly history. Separately, failed Skytrack requests were marked as loaded before success, preventing normal refreshes from retrying them.
 
-**Change:** the opportunity score now requires only eight recent Sell Instantly observations, while the Sell Offer comparison independently requires four Buy Instantly observations. Skytrack fetch failures remain retryable, use a one-minute backoff, and display a distinct failure state. Successful empty responses are cached as completed so genuinely unavailable history is not fetched every refresh. Regression tests cover the score threshold.
+**Change:** the opportunity score now requires only four recent Sell Instantly observations, while the Sell Offer comparison independently requires four Buy Instantly observations. Skytrack fetch failures remain retryable, use a one-minute backoff, and display a distinct failure state. Successful empty responses are cached as completed so genuinely unavailable history is not fetched every refresh. Regression tests cover the score threshold.
 
 ### Low — initial Bazaar failures left a permanent loading message
 If the first Hypixel Bazaar request failed, the status line showed an error but the market table remained on “Loading shard market…”. The existing empty-state helper was not called.
