@@ -2,10 +2,23 @@
 
 All notable user-facing changes to Shard Scout are documented here.
 
+## [0.7.2] - 2026-12-29
+
+### Fixed
+- Correct Skytrack history item paths by converting Bazaar IDs to lowercase, hyphenated slugs.
+- Merge complementary raw, hourly, and daily history values for matching timestamps instead of discarding valid values from incomplete duplicates.
+- Reject malformed Skytrack history responses so failed data retrieval is reported and retried rather than treated as valid empty history.
+- Require four Sell Instantly observations for the opportunity score, independently of the four Buy Instantly observations required for the Sell Offer comparison.
+
+### Improved
+- Clarify the separate historical-data requirements in the interface.
+- Add regression coverage for Skytrack path generation, duplicate-timestamp merging, and invalid response shapes.
+
+
 ## [0.7.1] - 2026-12-16
 
 ### Fixed
-- Require at least eight recent Buy Instantly observations before showing a Sell Offer comparison, matching the opportunity score's minimum-history threshold.
+- Require at least eight recent Buy Instantly observations before showing a Sell Offer comparison (the previous threshold, now reduced to four).
 - Show a clear retry-oriented error in the market table when the initial Hypixel Bazaar request fails.
 
 ### Improved
