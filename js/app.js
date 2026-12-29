@@ -1,4 +1,4 @@
-import { getHighestBuyOrder, getLowestSellOffer, hasMinimumSamples, hasOpportunityScoreHistory, isShardProduct, recentHistoryWindow, timeWeightedAverage } from "./market-data.js";
+import { getHighestBuyOrder, getLowestSellOffer, hasMinimumSamples, hasOpportunityScoreHistory, isShardProduct, parseSkytrackHistory, skytrackSlugFor, timeWeightedAverage } from "./market-data.js";
 
 (()=>{"use strict";
 
@@ -65,16 +65,14 @@ function build(data){let out=[];
 for(let [id,p] of Object.entries(data.products||{})){if(!p||typeof p!=="object"||!wanted(id))continue;
 let buyEntry=highestBuyOrder(p),sellEntry=lowestSellOffer(p),buyOrder=buyEntry?num(buyEntry.pricePerUnit):0,sellOffer=sellEntry?num(sellEntry.pricePerUnit):0,q=p.quick_status||{};
 out.push({id,name:names[id]||fallbackName(id),buyOrder,sellOffer,gap:buyOrder>0&&sellOffer>0?sellOffer-buyOrder:null,weekly:activity(p),buyVolume:num(q.buyVolume),sellVolume:num(q.sellVolume),buyOrders:num(q.buyOrders),sellOrders:num(q.sellOrders)})}return out}
-function slugFor(id){return id.toLowerCase().replaceAll("_","-").replaceAll(":",".")}
+function slugFor(id){return skytrackSlugFor(id)}
 async function loadExternalHistory(force=false){if(historyBusy)return;
 historyBusy=true;
 let now=Date.now(),queue=products.filter(p=>force||((!historyLoaded.has(p.id)||historyStatus[p.id]==="error")&&(historyRetryAfter[p.id]||0)<=now));
 let cursor=0;
 let workers=Array.from({length:6},async()=>{while(cursor<queue.length){let p=queue[cursor++];
 historyStatus[p.id]="loading";
-try{let d=await getJson(HISTORY+encodeURIComponent(slugFor(p.id))+".json",false),b=d.bazaar||{},byTime=new Map();
-for(const series of [b.raw||[],b.hourly||[],b.daily||[]])for(const point of series)if(Array.isArray(point)&&point.length>=3&&Number.isFinite(Number(point[0]))&&!byTime.has(Number(point[0])))byTime.set(Number(point[0]),point);
-let all=[...byTime.values()],points=recentHistoryWindow(all.filter(x=>Number.isFinite(Number(x[2]))&&Number(x[2])>0).map(x=>({t:Number(x[0])*1000,p:Number(x[2])})).sort((a,b)=>a.t-b.t),Date.now(),HISTORY_WINDOW_MS),asks=recentHistoryWindow(all.filter(x=>Number.isFinite(Number(x[1]))&&Number(x[1])>0).map(x=>({t:Number(x[0])*1000,p:Number(x[1])})).sort((a,b)=>a.t-b.t),Date.now(),HISTORY_WINDOW_MS);
+try{let d=await getJson(HISTORY+encodeURIComponent(slugFor(p.id))+".json",false),history=parseSkytrackHistory(d,Date.now(),HISTORY_WINDOW_MS),points=history.sellInstantSamples,asks=history.buyInstantSamples;
 if(points.length||asks.length){skytrackInstantSellHistory[p.id]=points;
 skytrackInstantBuyHistory[p.id]=asks}else{delete skytrackInstantSellHistory[p.id];
 delete skytrackInstantBuyHistory[p.id]}
