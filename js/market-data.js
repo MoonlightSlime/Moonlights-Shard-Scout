@@ -59,6 +59,66 @@ export function timeWeightedAverage(samples, now = Date.now(), windowMs = DEFAUL
 }
 
 
-export function hasMinimumSamples(samples, minimum = 8) {
+export function hasMinimumSamples(samples, minimum = 4) {
   return Array.isArray(samples) && Number.isInteger(minimum) && minimum > 0 && samples.length >= minimum;
+}
+
+export function hasOpportunityScoreHistory(sellInstantSamples, currentBuyOrder, minimum = 4) {
+  return hasMinimumSamples(sellInstantSamples, minimum) &&
+    Number.isFinite(currentBuyOrder) && currentBuyOrder > 0;
+}
+
+
+export function skytrackSlugFor(itemId) {
+  return String(itemId ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+export function parseSkytrackHistory(data, now = Date.now(), windowMs = DEFAULT_HISTORY_WINDOW_MS) {
+  if (!data || typeof data !== "object" || !data.bazaar || typeof data.bazaar !== "object") {
+    throw new Error("Skytrack response did not contain bazaar history");
+  }
+
+  const byTime = new Map();
+  for (const series of [data.bazaar.raw, data.bazaar.hourly, data.bazaar.daily]) {
+    if (!Array.isArray(series)) continue;
+
+    for (const point of series) {
+      if (!Array.isArray(point) || point.length < 3) continue;
+      const timestamp = Number(point[0]);
+      if (!Number.isFinite(timestamp) || timestamp <= 0) continue;
+
+      const existing = byTime.get(timestamp) ?? [timestamp, null, null];
+      for (const index of [1, 2]) {
+        const value = Number(point[index]);
+        if ((existing[index] === null || !Number.isFinite(existing[index]) || existing[index] <= 0) &&
+            Number.isFinite(value) && value > 0) {
+          existing[index] = value;
+        }
+      }
+      byTime.set(timestamp, existing);
+    }
+  }
+
+  const points = [...byTime.values()].sort((a, b) => a[0] - b[0]);
+  const buyOrderSide = recentHistoryWindow(
+    points.filter((point) => Number.isFinite(point[2]) && point[2] > 0)
+      .map((point) => ({ t: point[0] * 1000, p: point[2] })),
+    now,
+    windowMs
+  );
+  const sellOfferSide = recentHistoryWindow(
+    points.filter((point) => Number.isFinite(point[1]) && point[1] > 0)
+      .map((point) => ({ t: point[0] * 1000, p: point[1] })),
+    now,
+    windowMs
+  );
+
+  return {
+    sellInstantSamples: buyOrderSide,
+    buyInstantSamples: sellOfferSide
+  };
 }

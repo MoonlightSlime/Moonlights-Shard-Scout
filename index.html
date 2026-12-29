@@ -14,7 +14,7 @@
         <div>
           <div class="brand">
             <div class="mark">S</div>
-            <h1>Shard Scout <small>v0.7.1</small></h1>
+            <h1>Shard Scout <small>v0.7.2</small></h1>
           </div>
           <p class="subtitle">Find shards for patient Buy Orders and Sell Offers. Compare the highest posted Buy Order with the lowest posted Sell Offer, then estimate potential profit.</p>
         </div>
@@ -59,7 +59,7 @@
         <div class="stat">
           <div class="label">Best opportunity score</div>
           <div class="value" id="topScore">—</div>
-          <div class="hint">At least 8 Skytrack historical samples on both sides</div>
+          <div class="hint">At least 4 Sell Instantly historical samples</div>
         </div>
         <div class="stat">
           <div class="label">Shards with order history</div>
@@ -147,7 +147,7 @@
         </details>
         <details>
           <summary>How does the opportunity score work?</summary>
-          <p>The 0–100 score is a sorting guide: up to 65 points when the Highest Buy Order is below its 30-day time-weighted Skytrack average, up to 25 for weekly Bazaar volume, and up to 10 based on the gap between the Highest Buy Order and Lowest Sell Offer. A score requires at least eight samples for both order prices. It cannot predict whether an order will fill or make a profit.</p>
+          <p>The 0–100 score is a sorting guide: up to 65 points when the Highest Buy Order is below its 30-day time-weighted Skytrack average, up to 25 for weekly Bazaar volume, and up to 10 based on the gap between the Highest Buy Order and Lowest Sell Offer. A score requires at least four Sell Instantly samples. The Sell Offer comparison independently requires at least four Buy Instantly samples. It cannot predict whether an order will fill or make a profit.</p>
         </details>
         <details>
           <summary>Where do item names and price history come from?</summary>

@@ -4,8 +4,11 @@ import {
   getHighestBuyOrder,
   getLowestSellOffer,
   hasMinimumSamples,
+  hasOpportunityScoreHistory,
   isShardProduct,
   recentHistoryWindow,
+  skytrackSlugFor,
+  parseSkytrackHistory,
   timeWeightedAverage
 } from "../js/market-data.js";
 
@@ -66,7 +69,46 @@ test("time-weighted average safely handles empty and single-point histories", ()
 
 
 test("historical comparisons require the configured minimum sample count", () => {
-  assert.equal(hasMinimumSamples(Array(7).fill({ t: 1, p: 1 }), 8), false);
-  assert.equal(hasMinimumSamples(Array(8).fill({ t: 1, p: 1 }), 8), true);
-  assert.equal(hasMinimumSamples(null, 8), false);
+  assert.equal(hasMinimumSamples(Array(3).fill({ t: 1, p: 1 }), 4), false);
+  assert.equal(hasMinimumSamples(Array(4).fill({ t: 1, p: 1 }), 4), true);
+  assert.equal(hasMinimumSamples(null, 4), false);
+});
+
+
+test("opportunity score history only requires Sell Instantly samples and a current Buy Order", () => {
+  assert.equal(hasOpportunityScoreHistory(Array(4).fill({ t: 1, p: 1 }), 10), true);
+  assert.equal(hasOpportunityScoreHistory(Array(3).fill({ t: 1, p: 1 }), 10), false);
+  assert.equal(hasOpportunityScoreHistory(Array(4).fill({ t: 1, p: 1 }), 0), false);
+  assert.equal(hasOpportunityScoreHistory(null, 10), false);
+});
+
+
+test("Skytrack item IDs map to the provider's lowercase hyphenated JSON paths", () => {
+  assert.equal(skytrackSlugFor("SHARD_OF_CRIMSON"), "shard-of-crimson");
+  assert.equal(skytrackSlugFor("SHARD:INVISIBUG"), "shard-invisibug");
+  assert.equal(skytrackSlugFor("  SHARD__BLUEBIRD  "), "shard-bluebird");
+});
+
+test("Skytrack history merges missing values across duplicate timestamps", () => {
+  const now = 30 * 24 * 60 * 60 * 1000;
+  const history = parseSkytrackHistory({
+    bazaar: {
+      raw: [[now / 1000 - 1000, null, 12]],
+      hourly: [[now / 1000 - 1000, 15, null]],
+      daily: [[now / 1000 - 2000, 14, 11]]
+    }
+  }, now);
+
+  assert.deepEqual(history.sellInstantSamples, [
+    { t: now - 1000000, p: 12 },
+    { t: now - 2000000, p: 11 }
+  ].sort((a, b) => a.t - b.t));
+  assert.deepEqual(history.buyInstantSamples, [
+    { t: now - 1000000, p: 15 },
+    { t: now - 2000000, p: 14 }
+  ].sort((a, b) => a.t - b.t));
+});
+
+test("Skytrack history rejects unexpected response shapes", () => {
+  assert.throws(() => parseSkytrackHistory({}), /did not contain bazaar history/);
 });
