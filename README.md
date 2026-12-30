@@ -5,7 +5,7 @@ comparing recent 30-day price trends, and estimating potential profit.
 
 **Live site:** https://moonlightslime.github.io/Moonlights-Shard-Scout/
 
-**Current version:** v0.7.2 (policy-compliance changes pending review)
+**Current version:** v0.7.2
 
 ## Features
 - Live Hypixel Bazaar prices for eligible shard products.
