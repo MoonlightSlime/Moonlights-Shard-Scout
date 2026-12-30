@@ -2,10 +2,10 @@ import { getHighestBuyOrder, getLowestSellOffer, hasMinimumSamples, hasOpportuni
 
 (()=>{"use strict";
 
-const BAZAAR="https://api.hypixel.net/v2/skyblock/bazaar",ITEMS="https://api.hypixel.net/v2/resources/skyblock/items",HISTORY="https://skytrack.twango.dev/data/items/",FKEY="shardScoutWatchlist_v1",MIN_HISTORY_POINTS=4,HISTORY_WINDOW_MS=30*24*60*60*1000;
+const BAZAAR="https://api.hypixel.net/v2/skyblock/bazaar",ITEMS="https://api.hypixel.net/v2/resources/skyblock/items",HISTORY="https://skytrack.twango.dev/data/items/",FKEY="shardScoutWatchlist_v1",MIN_HISTORY_POINTS=4,HISTORY_WINDOW_MS=30*24*60*60*1000,BAZAAR_MIN_INTERVAL_MS=60*1000;
 
 const $=id=>document.getElementById(id);
-let products=[],names={},skytrackInstantSellHistory={},skytrackInstantBuyHistory={},historyLoaded=new Set(),historyStatus={},historyRetryAfter={},favorites=new Set(loadStringArray(FKEY)),selected="",busy=false,watchOnly=false,historyBusy=false,storageWarning=false,lastSuccessfulRefresh=0;
+let products=[],names={},skytrackInstantSellHistory={},skytrackInstantBuyHistory={},historyLoaded=new Set(),historyStatus={},historyRetryAfter={},favorites=new Set(loadStringArray(FKEY)),selected="",busy=false,watchOnly=false,historyBusy=false,storageWarning=false,lastSuccessfulRefresh=0,lastBazaarRequestAt=0,nextBazaarRequestAt=0;
 
 function load(k,f){try{let raw=localStorage.getItem(k);
 return raw===null?f:JSON.parse(raw)??f}catch{return f}}function loadStringArray(k){let v=load(k,[]);
@@ -52,8 +52,10 @@ let spread=p.sellOffer>0&&p.sellOffer>=p.buyOrder?Math.min(10,Math.max(0,10-gap*
 let score=Math.min(100,Math.max(0,Math.round(price+liquidity+spread)));
 return{score,discount,history:h}}
 async function getJson(url,expectSuccess=true){let controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
-try{let r=await fetch(url,{cache:"no-store",signal:controller.signal});
+try{let r=await fetch(url,{signal:controller.signal});
 if(!r.ok)throw Error("HTTP "+r.status);
+if(url===BAZAAR){let cacheControl=r.headers.get("Cache-Control")||"",match=cacheControl.match(/(?:^|,)\\s*max-age=(\\d+)/i),serverMaxAge=match?Number(match[1])*1000:0;
+nextBazaarRequestAt=Date.now()+Math.max(BAZAAR_MIN_INTERVAL_MS,Number.isFinite(serverMaxAge)?serverMaxAge:0)}
 let j=await r.json();
 if(expectSuccess&&j.success===false)throw Error(j.cause||"The API returned an unsuccessful response");
 return j}catch(e){if(e.name==="AbortError")throw Error("Request timed out after 12 seconds");
@@ -176,9 +178,14 @@ x.fillText(money(hi),pad,17);
 x.fillText(money(lo),pad,h-7)}
 function renderNoData(message="Loading shard market…"){ $("rows").innerHTML='<tr><td colspan="9" class="empty">'+esc(message)+'</td></tr>'}
 async function refresh(){if(busy)return;
+if(lastBazaarRequestAt&&Date.now()<nextBazaarRequestAt){let seconds=Math.ceil((nextBazaarRequestAt-Date.now())/1000);
+setStatus("Using cached Bazaar data · refresh available in "+seconds+"s","ok");
+return}
 busy=true;
 $("refresh").disabled=true;
 try{if(!Object.keys(names).length)await loadNames();
+lastBazaarRequestAt=Date.now();
+nextBazaarRequestAt=lastBazaarRequestAt+BAZAAR_MIN_INTERVAL_MS;
 let data=await getJson(BAZAAR);
 products=build(data);
 lastSuccessfulRefresh=Date.now();
@@ -207,7 +214,7 @@ render()});
 $("quantity").addEventListener("input",()=>{render();
 renderSelected()});
 refresh();
-setInterval(refresh,30000);
+setInterval(refresh,60000);
 setInterval(()=>loadExternalHistory(true),5*60000);
 
 })();
