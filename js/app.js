@@ -182,7 +182,6 @@ if(lastBazaarRequestAt&&Date.now()<nextBazaarRequestAt){let seconds=Math.ceil((n
 setStatus("Using cached Bazaar data · refresh available in "+seconds+"s","ok");
 return}
 busy=true;
-$("refresh").disabled=true;
 try{if(!Object.keys(names).length)await loadNames();
 lastBazaarRequestAt=Date.now();
 nextBazaarRequestAt=lastBazaarRequestAt+BAZAAR_MIN_INTERVAL_MS;
@@ -202,10 +201,8 @@ $("staleNotice").textContent="Showing stale prices · last successful update "+l
 $("updated").textContent="Last successful update "+lastTime}else{$("staleNotice").hidden=true;
 $("updated").textContent="Waiting for a successful update";
 renderNoData("Could not load Bazaar data. Check your connection and try refreshing.");
-$("detail").innerHTML='<div class="empty">Market details will appear after Bazaar data loads.</div>'}}finally{busy=false;
-$("refresh").disabled=false}}
+$("detail").innerHTML='<div class="empty">Market details will appear after Bazaar data loads.</div>'}}finally{busy=false;}}
 function renderSelected(){if(selected&&products.some(p=>p.id===selected))detail(selected)}
-$("refresh").addEventListener("click",refresh);
 $("favoritesOnly").addEventListener("click",()=>{watchOnly=!watchOnly;
 $("favoritesOnly").setAttribute("aria-pressed",String(watchOnly));
 $("favoritesOnly").textContent=watchOnly?"★ Showing watchlist":"☆ Watchlist only";
