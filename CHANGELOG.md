@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Hypixel API policy, Skytrack reliability, and interface refresh
+## [0.7.3] - 2026-12-30 — Hypixel API policy, Skytrack reliability, and interface refresh
 
 ### Changed
 - Refresh the dashboard with a consistent, flatter dark theme, simpler controls, and cleaner responsive shard cards.
@@ -25,6 +25,9 @@
 All notable user-facing changes to Shard Scout are documented here.
 
 ## [0.7.2] - 2026-12-29
+
+### Compatibility warning
+- This version and earlier releases predate the current Hypixel API policy-alignment updates. Their Bazaar polling may be more frequent than current caching guidance recommends. Users should update to v0.7.3 or later. See https://developer.hypixel.net/policies/.
 
 ### Fixed
 - Correct Skytrack history item paths by converting Bazaar IDs to lowercase provider slugs (underscores to hyphens and colons to periods).
