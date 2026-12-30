@@ -6,7 +6,7 @@
 - Hypixel's `buy_summary` contains sell offers (asks); the app selects the **lowest-priced** entry as the Lowest Sell Offer.
 - Hypixel's `sell_summary` contains buy orders (bids); the app selects the **highest-priced** entry as the Highest Buy Order.
 - Live Bazaar polling is limited to at least 60 seconds between requests. The app also reads the response `Cache-Control: max-age` directive and waits longer when Hypixel specifies a longer cache period.
-- Browser HTTP caching is enabled for Hypixel requests instead of forcing `no-store`, allowing the browser to reuse cached responses. Manual refreshes cannot bypass the local minimum interval.
+- Browser HTTP caching is enabled for Hypixel requests instead of forcing `no-store`, allowing the browser to reuse cached responses. Bazaar data refreshes automatically; there is no manual refresh control that could compete with the automatic polling schedule.
 - The app uses only public, no-key endpoints and does not request player data. Its static GitHub Pages architecture has no shared server-side cache, so caching is per browser; requests are not sent through an AI assistant, MCP integration, or proxy.
 - These are the best currently posted prices: Highest Buy Order for the Buy Order side, Lowest Sell Offer for the Sell Offer side.
 
