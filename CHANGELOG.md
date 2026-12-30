@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Hypixel API policy compliance
+
+### Changed
+- Reduce public Bazaar polling from 30 seconds to at least 60 seconds, matching Hypixel's published caching guidance.
+- Respect longer `Cache-Control: max-age` values when exposed by the response and allow browser HTTP caching rather than forcing `no-store`.
+- Prevent manual refreshes from bypassing the minimum Bazaar request interval.
+- Document the app's read-only, no-key use of public endpoints and its per-browser cache limitation as a static GitHub Pages site.
+
+
 All notable user-facing changes to Shard Scout are documented here.
 
 ## [0.7.2] - 2026-12-29
