@@ -73,8 +73,8 @@ export function skytrackSlugFor(itemId) {
   return String(itemId ?? "")
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+    .replaceAll("_", "-")
+    .replaceAll(":", ".");
 }
 
 export function parseSkytrackHistory(data, now = Date.now(), windowMs = DEFAULT_HISTORY_WINDOW_MS) {
