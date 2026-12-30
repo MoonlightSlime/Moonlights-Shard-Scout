@@ -83,10 +83,11 @@ test("opportunity score history only requires Sell Instantly samples and a curre
 });
 
 
-test("Skytrack item IDs map to the provider's lowercase hyphenated JSON paths", () => {
+test("Skytrack item IDs use the provider's exact slug rules for JSON paths", () => {
   assert.equal(skytrackSlugFor("SHARD_OF_CRIMSON"), "shard-of-crimson");
-  assert.equal(skytrackSlugFor("SHARD:INVISIBUG"), "shard-invisibug");
-  assert.equal(skytrackSlugFor("  SHARD__BLUEBIRD  "), "shard-bluebird");
+  assert.equal(skytrackSlugFor("SHARD:INVISIBUG"), "shard.invisibug");
+  assert.equal(skytrackSlugFor("SHARD:BLUE_BIRD"), "shard.blue-bird");
+  assert.equal(skytrackSlugFor("  SHARD__BLUEBIRD  "), "shard--bluebird");
 });
 
 test("Skytrack history merges missing values across duplicate timestamps", () => {
@@ -109,6 +110,17 @@ test("Skytrack history merges missing values across duplicate timestamps", () =>
   ].sort((a, b) => a.t - b.t));
 });
 
-test("Skytrack history rejects unexpected response shapes", () => {
+test("Skytrack history rejects missing or malformed tiers instead of caching them as empty", () => {
   assert.throws(() => parseSkytrackHistory({}), /did not contain bazaar history/);
+  assert.throws(() => parseSkytrackHistory({ bazaar: {} }), /did not contain history tiers/);
+  assert.throws(() => parseSkytrackHistory({ bazaar: { raw: {} } }), /malformed history tier/);
+  assert.throws(() => parseSkytrackHistory({ bazaar: { raw: [["bad", null, null]] } }), /valid history points/);
+});
+
+test("Skytrack history accepts documented empty tiers", () => {
+  const history = parseSkytrackHistory({
+    bazaar: { raw: [], hourly: [], daily: [] }
+  });
+  assert.deepEqual(history.sellInstantSamples, []);
+  assert.deepEqual(history.buyInstantSamples, []);
 });

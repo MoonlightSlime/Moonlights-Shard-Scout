@@ -1,11 +1,36 @@
 # Changelog
 
+## [0.7.3] - 2026-12-30 — Hypixel API policy, Skytrack reliability, and interface refresh
+
+### Changed
+- Refresh the dashboard with a consistent, flatter dark theme, simpler controls, and cleaner responsive shard cards.
+- Pause scheduled Hypixel and Skytrack polling while the page is in a background tab.
+- Use the higher of the weekly Buy Order and Sell Offer volume totals instead of adding both sides together.
+- Run validation for pull requests targeting main and pushes to the compliance branch.
+
+### Fixed
+- Treat Skytrack HTTP 404 responses as untracked items instead of retrying missing history every minute.
+- Reject missing or malformed Skytrack history tiers instead of caching invalid responses as empty history.
+- Align the dashboard's history count with the four-sample minimum used by its signals.
+- Distinguish missing current Buy Order data from insufficient historical samples.
+- Clarify the dashboard's lowest current Buy Order summary metric.
+
+- Reduce public Bazaar polling from 30 seconds to at least 60 seconds, matching Hypixel's published caching guidance.
+- Respect longer `Cache-Control: max-age` values when exposed by the response and allow browser HTTP caching rather than forcing `no-store`.
+- Remove the manual refresh control because automatic polling already uses the same minimum request interval, leaving no useful manual-refresh window.
+- Correct Skytrack item URL generation to match its current slug rules: underscores become hyphens and colons become periods.
+- Document the app's read-only, no-key use of public endpoints and its per-browser cache limitation as a static GitHub Pages site.
+
+
 All notable user-facing changes to Shard Scout are documented here.
 
 ## [0.7.2] - 2026-12-29
 
+### Compatibility warning
+- This version and earlier releases predate the current Hypixel API policy-alignment updates. Their Bazaar polling may be more frequent than current caching guidance recommends. Users should update to v0.7.3 or later. See https://developer.hypixel.net/policies/.
+
 ### Fixed
-- Correct Skytrack history item paths by converting Bazaar IDs to lowercase, hyphenated slugs.
+- Correct Skytrack history item paths by converting Bazaar IDs to lowercase provider slugs (underscores to hyphens and colons to periods).
 - Merge complementary raw, hourly, and daily history values for matching timestamps instead of discarding valid values from incomplete duplicates.
 - Reject malformed Skytrack history responses so failed data retrieval is reported and retried rather than treated as valid empty history.
 - Require four Sell Instantly observations for the opportunity score, independently of the four Buy Instantly observations required for the Sell Offer comparison.

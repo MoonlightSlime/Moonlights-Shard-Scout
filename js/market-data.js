@@ -73,8 +73,8 @@ export function skytrackSlugFor(itemId) {
   return String(itemId ?? "")
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+    .replaceAll("_", "-")
+    .replaceAll(":", ".");
 }
 
 export function parseSkytrackHistory(data, now = Date.now(), windowMs = DEFAULT_HISTORY_WINDOW_MS) {
@@ -82,14 +82,32 @@ export function parseSkytrackHistory(data, now = Date.now(), windowMs = DEFAULT_
     throw new Error("Skytrack response did not contain bazaar history");
   }
 
+  const tiers = [data.bazaar.raw, data.bazaar.hourly, data.bazaar.daily];
+  if (tiers.some((tier) => tier !== undefined && !Array.isArray(tier))) {
+    throw new Error("Skytrack response contained a malformed history tier");
+  }
+  if (!tiers.some(Array.isArray)) {
+    throw new Error("Skytrack response did not contain history tiers");
+  }
+
   const byTime = new Map();
-  for (const series of [data.bazaar.raw, data.bazaar.hourly, data.bazaar.daily]) {
+  let invalidPointCount = 0;
+  let validPointCount = 0;
+
+  for (const series of tiers) {
     if (!Array.isArray(series)) continue;
 
     for (const point of series) {
-      if (!Array.isArray(point) || point.length < 3) continue;
+      if (!Array.isArray(point) || point.length < 3) {
+        invalidPointCount += 1;
+        continue;
+      }
       const timestamp = Number(point[0]);
-      if (!Number.isFinite(timestamp) || timestamp <= 0) continue;
+      if (!Number.isFinite(timestamp) || timestamp <= 0) {
+        invalidPointCount += 1;
+        continue;
+      }
+      validPointCount += 1;
 
       const existing = byTime.get(timestamp) ?? [timestamp, null, null];
       for (const index of [1, 2]) {
@@ -101,6 +119,10 @@ export function parseSkytrackHistory(data, now = Date.now(), windowMs = DEFAULT_
       }
       byTime.set(timestamp, existing);
     }
+  }
+
+  if (invalidPointCount > 0 && validPointCount === 0) {
+    throw new Error("Skytrack response did not contain valid history points");
   }
 
   const points = [...byTime.values()].sort((a, b) => a[0] - b[0]);
