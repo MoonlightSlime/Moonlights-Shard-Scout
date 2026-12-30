@@ -1,8 +1,20 @@
 # Changelog
 
-## Unreleased — Hypixel API policy compliance
+## Unreleased — Hypixel API policy, Skytrack reliability, and interface refresh
 
 ### Changed
+- Refresh the dashboard with a consistent, flatter dark theme, simpler controls, and cleaner responsive shard cards.
+- Pause scheduled Hypixel and Skytrack polling while the page is in a background tab.
+- Use the higher of the weekly Buy Order and Sell Offer volume totals instead of adding both sides together.
+- Run validation for pull requests targeting main and pushes to the compliance branch.
+
+### Fixed
+- Treat Skytrack HTTP 404 responses as untracked items instead of retrying missing history every minute.
+- Reject missing or malformed Skytrack history tiers instead of caching invalid responses as empty history.
+- Align the dashboard's history count with the four-sample minimum used by its signals.
+- Distinguish missing current Buy Order data from insufficient historical samples.
+- Clarify the dashboard's lowest current Buy Order summary metric.
+
 - Reduce public Bazaar polling from 30 seconds to at least 60 seconds, matching Hypixel's published caching guidance.
 - Respect longer `Cache-Control: max-age` values when exposed by the response and allow browser HTTP caching rather than forcing `no-store`.
 - Remove the manual refresh control because automatic polling already uses the same minimum request interval, leaving no useful manual-refresh window.
