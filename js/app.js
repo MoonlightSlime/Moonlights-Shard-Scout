@@ -179,7 +179,7 @@ x.fillText(money(lo),pad,h-7)}
 function renderNoData(message="Loading shard market…"){ $("rows").innerHTML='<tr><td colspan="9" class="empty">'+esc(message)+'</td></tr>'}
 async function refresh(){if(busy)return;
 if(lastBazaarRequestAt&&Date.now()<nextBazaarRequestAt){let seconds=Math.ceil((nextBazaarRequestAt-Date.now())/1000);
-setStatus("Using cached Bazaar data · refresh available in "+seconds+"s","ok");
+setStatus("Using cached Bazaar data · next automatic update in "+seconds+"s","ok");
 return}
 busy=true;
 try{if(!Object.keys(names).length)await loadNames();
