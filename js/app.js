@@ -54,7 +54,7 @@ return{score,discount,history:h}}
 async function getJson(url,expectSuccess=true){let controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
 try{let r=await fetch(url,{signal:controller.signal});
 if(!r.ok)throw Error("HTTP "+r.status);
-if(url===BAZAAR){let cacheControl=r.headers.get("Cache-Control")||"",match=cacheControl.match(/(?:^|,)\\s*max-age=(\\d+)/i),serverMaxAge=match?Number(match[1])*1000:0;
+if(url===BAZAAR){let cacheControl=r.headers.get("Cache-Control")||"",match=cacheControl.match(/(?:^|,)\s*max-age=(\d+)/i),serverMaxAge=match?Number(match[1])*1000:0;
 nextBazaarRequestAt=Date.now()+Math.max(BAZAAR_MIN_INTERVAL_MS,Number.isFinite(serverMaxAge)?serverMaxAge:0)}
 let j=await r.json();
 if(expectSuccess&&j.success===false)throw Error(j.cause||"The API returned an unsuccessful response");
