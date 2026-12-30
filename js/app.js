@@ -5,7 +5,7 @@ import { getHighestBuyOrder, getLowestSellOffer, hasMinimumSamples, hasOpportuni
 const BAZAAR="https://api.hypixel.net/v2/skyblock/bazaar",ITEMS="https://api.hypixel.net/v2/resources/skyblock/items",HISTORY="https://skytrack.twango.dev/data/items/",FKEY="shardScoutWatchlist_v1",MIN_HISTORY_POINTS=4,HISTORY_WINDOW_MS=30*24*60*60*1000,BAZAAR_MIN_INTERVAL_MS=60*1000;
 
 const $=id=>document.getElementById(id);
-let products=[],names={},skytrackInstantSellHistory={},skytrackInstantBuyHistory={},historyLoaded=new Set(),historyUnavailable=new Set(),historyStatus={},historyRetryAfter={},favorites=new Set(loadStringArray(FKEY)),selected="",busy=false,watchOnly=false,historyBusy=false,storageWarning=false,lastSuccessfulRefresh=0,lastBazaarRequestAt=0,nextBazaarRequestAt=0;
+let products=[],names={},skytrackInstantSellHistory={},skytrackInstantBuyHistory={},historyLoaded=new Set(),historyUnavailable=new Set(),historyStatus={},historyRetryAfter={},favorites=new Set(loadStringArray(FKEY)),selected="",busy=false,watchOnly=false,historyBusy=false,storageWarning=false,lastSuccessfulRefresh=0,lastBazaarRequestAt=0,nextBazaarRequestAt=0,lastHistoryRefreshAt=0;
 
 function load(k,f){try{let raw=localStorage.getItem(k);
 return raw===null?f:JSON.parse(raw)??f}catch{return f}}function loadStringArray(k){let v=load(k,[]);
@@ -69,6 +69,7 @@ let buyEntry=highestBuyOrder(p),sellEntry=lowestSellOffer(p),buyOrder=buyEntry?n
 out.push({id,name:names[id]||fallbackName(id),buyOrder,sellOffer,gap:buyOrder>0&&sellOffer>0?sellOffer-buyOrder:null,weekly:activity(p),buyVolume:num(q.buyVolume),sellVolume:num(q.sellVolume),buyOrders:num(q.buyOrders),sellOrders:num(q.sellOrders)})}return out}
 function slugFor(id){return skytrackSlugFor(id)}
 async function loadExternalHistory(force=false){if(historyBusy)return;
+if(force&&lastHistoryRefreshAt&&Date.now()-lastHistoryRefreshAt<5*60000)return;
 historyBusy=true;
 let now=Date.now(),queue=products.filter(p=>!historyUnavailable.has(p.id)&&(force||((!historyLoaded.has(p.id)||historyStatus[p.id]==="error")&&(historyRetryAfter[p.id]||0)<=now)));
 let cursor=0;
@@ -82,6 +83,7 @@ historyLoaded.add(p.id);
 historyStatus[p.id]="loaded";
 delete historyRetryAfter[p.id]}catch(e){if(e.status===404){historyUnavailable.add(p.id);historyLoaded.add(p.id);historyStatus[p.id]="unavailable";delete historyRetryAfter[p.id];}else{historyStatus[p.id]="error";historyRetryAfter[p.id]=Date.now()+60000;console.warn("Historical price lookup failed for "+p.id,e);}}}});
 await Promise.all(workers);
+lastHistoryRefreshAt=Date.now();
 historyBusy=false;
 render()}
 function filtered(){let q=$("search").value.trim().toLowerCase(),min=Math.max(0,num($("minVolume").value)),max=num($("maxBuyOrder").value,Infinity),hide=$("hideUntracked").checked;
