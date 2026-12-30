@@ -118,7 +118,7 @@ The GitHub Actions workflow runs:
 
 New regression tests cover Skytrack tier validation and valid empty tiers. The workflow's pull-request filter now targets `main`.
 
-**Status:** source changes and workflow configuration have been pushed to the branch. A successful Actions run has not yet been confirmed in this audit. Do not treat source inspection as proof that the full suite passed.
+**Status:** GitHub Actions run #113 completed successfully on the current branch head (`25e5abd`). Both the market-data test step and the JavaScript/static-asset check step passed. The separate pull-request event was still queued when checked.
 
 ## Remaining manual verification
 
