@@ -200,7 +200,7 @@ $("staleNotice").hidden=false;
 $("staleNotice").textContent="Showing stale prices · last successful update "+lastTime;
 $("updated").textContent="Last successful update "+lastTime}else{$("staleNotice").hidden=true;
 $("updated").textContent="Waiting for a successful update";
-renderNoData("Could not load Bazaar data. Check your connection and try refreshing.");
+renderNoData("Could not load Bazaar data. Check your connection; the app will retry automatically.");
 $("detail").innerHTML='<div class="empty">Market details will appear after Bazaar data loads.</div>'}}finally{busy=false;}}
 function renderSelected(){if(selected&&products.some(p=>p.id===selected))detail(selected)}
 $("favoritesOnly").addEventListener("click",()=>{watchOnly=!watchOnly;
