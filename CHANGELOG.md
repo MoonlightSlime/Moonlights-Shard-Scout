@@ -5,7 +5,7 @@
 ### Changed
 - Reduce public Bazaar polling from 30 seconds to at least 60 seconds, matching Hypixel's published caching guidance.
 - Respect longer `Cache-Control: max-age` values when exposed by the response and allow browser HTTP caching rather than forcing `no-store`.
-- Prevent manual refreshes from bypassing the minimum Bazaar request interval.
+- Remove the manual refresh control because automatic polling already uses the same minimum request interval, leaving no useful manual-refresh window.
 - Document the app's read-only, no-key use of public endpoints and its per-browser cache limitation as a static GitHub Pages site.
 
 
