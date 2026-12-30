@@ -63,7 +63,7 @@ throw e}finally{clearTimeout(timer)}}
 async function loadNames(){try{let d=await getJson(ITEMS);
 let arr=Array.isArray(d.items)?d.items:Object.values(d.items||{});
 for(let item of arr)if(item&&item.id&&item.name)names[item.id]=item.name}catch(e){console.warn("Could not load Hypixel item names:",e)}}
-function build(data){let out=[];
+function build(data){if(!data||!data.products||typeof data.products!=="object"||Array.isArray(data.products))throw Error("Hypixel response did not contain Bazaar products");let out=[];
 for(let [id,p] of Object.entries(data.products||{})){if(!p||typeof p!=="object"||!wanted(id))continue;
 let buyEntry=highestBuyOrder(p),sellEntry=lowestSellOffer(p),buyOrder=buyEntry?num(buyEntry.pricePerUnit):0,sellOffer=sellEntry?num(sellEntry.pricePerUnit):0,q=p.quick_status||{};
 out.push({id,name:names[id]||fallbackName(id),buyOrder,sellOffer,gap:buyOrder>0&&sellOffer>0?sellOffer-buyOrder:null,weekly:activity(p),buyVolume:num(q.buyVolume),sellVolume:num(q.sellVolume),buyOrders:num(q.buyOrders),sellOrders:num(q.sellOrders)})}return out}
@@ -176,7 +176,7 @@ x.font="12px "+font;
 x.fillText(money(hi),pad,17);
 x.fillText(money(lo),pad,h-7)}
 function renderNoData(message="Loading shard market…"){ $("rows").innerHTML='<tr><td colspan="9" class="empty">'+esc(message)+'</td></tr>'}
-async function refresh(){if(busy)return;
+async function refresh(){if(busy||document.visibilityState==="hidden")return;
 if(lastBazaarRequestAt&&Date.now()<nextBazaarRequestAt){let seconds=Math.ceil((nextBazaarRequestAt-Date.now())/1000);
 setStatus("Using cached Bazaar data · next automatic update in "+seconds+"s","ok");
 return}
@@ -211,6 +211,7 @@ $("quantity").addEventListener("input",()=>{render();
 renderSelected()});
 refresh();
 setInterval(refresh,60000);
-setInterval(()=>loadExternalHistory(true),5*60000);
+setInterval(()=>{if(document.visibilityState==="visible")loadExternalHistory(true)},5*60000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){refresh();loadExternalHistory(true)}});
 
 })();
