@@ -1,6 +1,6 @@
 # Quality, accessibility, security, and reliability audit
 
-**Audited version:** v0.7.2 with the Hypixel policy, Skytrack, and interface follow-up  
+**Audited version:** v0.7.3 with the Hypixel policy, Skytrack, and interface updates  
 **Audit scope:** every tracked project file on the branch: HTML, CSS, both JavaScript modules, tests, validation script, GitHub Actions workflow, package metadata, README, changelog, data-source documentation, contributing guide, and license.  
 **Review method:** source inspection, cross-checking external API documentation, regression-test additions, and static consistency checks. A real browser session and live in-game comparison were not available during this audit.
 
@@ -106,7 +106,7 @@ The previous stylesheet mixed decorative gradients, varied panel treatments, and
 - Hidden tabs stop scheduled polling; visibility restoration is throttled by the normal request intervals.
 - Hypixel requests have a 12-second timeout and a minimum 60-second interval, extended by a longer readable server cache directive.
 - The project remains dependency-free and does not require a build step.
-- The package version remains v0.7.2; this follow-up is not a release or version bump.
+- The package and interface versions are v0.7.3. Versions v0.7.2 and earlier predate the current Hypixel API policy-alignment updates; users should update to v0.7.3 or later.
 
 ## Automated verification
 
