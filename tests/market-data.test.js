@@ -110,6 +110,17 @@ test("Skytrack history merges missing values across duplicate timestamps", () =>
   ].sort((a, b) => a.t - b.t));
 });
 
-test("Skytrack history rejects unexpected response shapes", () => {
+test("Skytrack history rejects missing or malformed tiers instead of caching them as empty", () => {
   assert.throws(() => parseSkytrackHistory({}), /did not contain bazaar history/);
+  assert.throws(() => parseSkytrackHistory({ bazaar: {} }), /did not contain history tiers/);
+  assert.throws(() => parseSkytrackHistory({ bazaar: { raw: {} } }), /malformed history tier/);
+  assert.throws(() => parseSkytrackHistory({ bazaar: { raw: [["bad", null, null]] } }), /valid history points/);
+});
+
+test("Skytrack history accepts documented empty tiers", () => {
+  const history = parseSkytrackHistory({
+    bazaar: { raw: [], hourly: [], daily: [] }
+  });
+  assert.deepEqual(history.sellInstantSamples, []);
+  assert.deepEqual(history.buyInstantSamples, []);
 });
