@@ -129,7 +129,7 @@ if(selected&&a.some(p=>p.id===selected))detail(selected)}
 function toggleFavorite(id){if(favorites.has(id))favorites.delete(id);
 else favorites.add(id);
 save(FKEY,[...favorites]);
-$("favoritesOnly").textContent=watchOnly?"★ Watchlist only":"☆ Watchlist only";
+$("favoritesOnly").textContent=watchOnly?"★ Showing watchlist":"☆ Watchlist only";
 render()}
 function select(id){selected=id;
 render();
