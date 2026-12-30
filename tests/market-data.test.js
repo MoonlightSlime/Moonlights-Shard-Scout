@@ -83,10 +83,11 @@ test("opportunity score history only requires Sell Instantly samples and a curre
 });
 
 
-test("Skytrack item IDs map to the provider's lowercase hyphenated JSON paths", () => {
+test("Skytrack item IDs use the provider's exact slug rules for JSON paths", () => {
   assert.equal(skytrackSlugFor("SHARD_OF_CRIMSON"), "shard-of-crimson");
-  assert.equal(skytrackSlugFor("SHARD:INVISIBUG"), "shard-invisibug");
-  assert.equal(skytrackSlugFor("  SHARD__BLUEBIRD  "), "shard-bluebird");
+  assert.equal(skytrackSlugFor("SHARD:INVISIBUG"), "shard.invisibug");
+  assert.equal(skytrackSlugFor("SHARD:BLUE_BIRD"), "shard.blue-bird");
+  assert.equal(skytrackSlugFor("  SHARD__BLUEBIRD  "), "shard--bluebird");
 });
 
 test("Skytrack history merges missing values across duplicate timestamps", () => {
