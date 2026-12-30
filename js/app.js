@@ -70,7 +70,7 @@ out.push({id,name:names[id]||fallbackName(id),buyOrder,sellOffer,gap:buyOrder>0&
 function slugFor(id){return skytrackSlugFor(id)}
 async function loadExternalHistory(force=false){if(historyBusy)return;
 historyBusy=true;
-let now=Date.now(),queue=products.filter(p=>force||((!historyLoaded.has(p.id)||historyStatus[p.id]==="error")&&(historyRetryAfter[p.id]||0)<=now));
+let now=Date.now(),queue=products.filter(p=>!historyUnavailable.has(p.id)&&(force||((!historyLoaded.has(p.id)||historyStatus[p.id]==="error")&&(historyRetryAfter[p.id]||0)<=now)));
 let cursor=0;
 let workers=Array.from({length:6},async()=>{while(cursor<queue.length){let p=queue[cursor++];
 historyStatus[p.id]="loading";
@@ -104,7 +104,7 @@ $("cheapest").textContent=products.filter(p=>p.buyOrder>0).length?money(Math.min
 let scores=products.map(p=>evaluate(p).score).filter(x=>x!==null);
 $("topScore").textContent=scores.length?Math.max(...scores)+"/100":"—";
 $("historyCount").textContent=products.filter(p=>{let h=histStats(p.id);
-return h.buySamples.length>=2&&h.sellSamples.length>=2}).length;
+return h.buySamples.length>=MIN_HISTORY_POINTS&&h.sellSamples.length>=MIN_HISTORY_POINTS}).length;
 $("shown").textContent=a.length+" shown";
 
 if(selected&&!a.some(p=>p.id===selected)){selected="";
