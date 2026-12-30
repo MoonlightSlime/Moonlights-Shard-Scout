@@ -1,6 +1,6 @@
 # Quality, accessibility, and security audit
 
-**Audited version:** v0.7.1  
+**Audited version:** v0.7.2 + Hypixel API policy follow-up  
 **Audit scope:** all tracked application source, tests, validation scripts, GitHub Actions workflow, and project documentation on the follow-up branch.
 
 ## Overall assessment
@@ -30,7 +30,7 @@ Earlier audit sections still described the chart as lacking a text summary and t
 
 - Highest Buy Order is selected as the highest valid positive price in Hypixel `sell_summary`.
 - Lowest Sell Offer is selected as the lowest valid positive price in Hypixel `buy_summary`.
-- Current best-order values refresh every 30 seconds.
+- Current best-order values refresh no more often than once every 60 seconds and respect a longer Hypixel `Cache-Control: max-age` value when readable.
 - Skytrack raw/hourly/daily observations are de-duplicated by timestamp and restricted to the latest 30 days.
 - Skytrack tuple index 2 (Sell Instantly) is used for the Buy Order-side historical trend; tuple index 1 (Buy Instantly) is used for the Sell Offer-side trend.
 - Historical Skytrack values are weighted instant-trade prices, not archived exact top-of-book quotes.
@@ -49,7 +49,7 @@ Earlier audit sections still described the chart as lacking a text summary and t
 
 ## Performance and maintainability
 
-- Bazaar requests have a 12-second timeout and refresh every 30 seconds.
+- Bazaar requests have a 12-second timeout and refresh no more often than every 60 seconds; the browser HTTP cache is enabled and longer server cache directives are respected.
 - Skytrack lookups use at most six concurrent requests, refresh every five minutes, and retry failed item requests after a one-minute backoff. Successful empty responses are retained as completed lookups until the next forced refresh.
 - No third-party runtime library or build step is required.
 - The market table is rendered from the filtered products, with a detail/chart panel for the selected shard.
