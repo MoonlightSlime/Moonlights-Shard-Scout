@@ -5,11 +5,11 @@ comparing recent 30-day price trends, and estimating potential profit.
 
 **Live site:** https://moonlightslime.github.io/Moonlights-Shard-Scout/
 
-**Current version:** v0.7.2
+**Current version:** v0.7.2 (policy-compliance changes pending review)
 
 ## Features
 - Live Hypixel Bazaar prices for eligible shard products.
-- Highest Buy Order and Lowest Sell Offer targets, refreshed from Hypixel every 30 seconds.
+- Highest Buy Order and Lowest Sell Offer targets, refreshed from Hypixel no more often than once per 60 seconds, while respecting longer server cache instructions.
 - The latest 30 days of Skytrack Buy Instantly and Sell Instantly history, using time-weighted averages for prediction baselines.
 - Buy Order and Sell Offer signals to help identify shards for patient limit orders.
 - Search, sorting, activity and price filters, and a persistent browser-local watchlist.
