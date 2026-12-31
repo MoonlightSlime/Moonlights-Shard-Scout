@@ -2,7 +2,7 @@ import { getHighestBuyOrder, getLowestSellOffer, hasMinimumSamples, hasOpportuni
 
 (()=>{"use strict";
 
-const BAZAAR="https://api.hypixel.net/v2/skyblock/bazaar",ITEMS="https://api.hypixel.net/v2/resources/skyblock/items",SKYAH_BAZAAR="https://api.skyah.net/v1/bazaar.json",SNIPLINE_BAZAAR="https://snipeline.net/api/v1/bazaar/",FKEY="shardScoutWatchlist_v1",HISTORY_KEY="shardScoutSkyahHistory_v1",SNIPLINE_HISTORY_KEY="shardScoutSnipelineHistory_v1",MIN_HISTORY_POINTS=4,HISTORY_WINDOW_MS=30*24*60*60*1000,SKYAH_SAMPLE_INTERVAL_MS=15*60*1000,SKYAH_HISTORY_WINDOW_MS=3*24*60*60*1000,SNIPLINE_REFRESH_MS=60*60*1000,BAZAAR_MIN_INTERVAL_MS=60*1000;
+const BAZAAR="https://api.hypixel.net/v2/skyblock/bazaar",ITEMS="https://api.hypixel.net/v2/resources/skyblock/items",SKYAH_BAZAAR="https://api.skyah.net/v1/bazaar.json",SNIPLINE_BAZAAR="https://snipeline.net/api/v1/bazaar/",FKEY="shardScoutWatchlist_v1",HISTORY_KEY="shardScoutSkyahHistory_v1",SNIPLINE_HISTORY_KEY="shardScoutSnipelineHistory_v1",MIN_HISTORY_POINTS=4,HISTORY_WINDOW_MS=30*24*60*60*1000,SKYAH_SAMPLE_INTERVAL_MS=15*60*1000,SKYAH_HISTORY_WINDOW_MS=3*24*60*60*1000,SNIPLINE_REFRESH_MS=60*60*1000,SNIPLINE_REQUEST_INTERVAL_MS=2000,BAZAAR_MIN_INTERVAL_MS=60*1000;
 
 const $=id=>document.getElementById(id);
 let products=[],names={},skyahHistory=load(HISTORY_KEY,{}),snipelineHistory=load(SNIPLINE_HISTORY_KEY,{}),historyUnavailable=new Set(),historyStatus={},historyRetryAfter={},favorites=new Set(loadStringArray(FKEY)),selected="",busy=false,watchOnly=false,historyBusy=false,storageWarning=false,lastSuccessfulRefresh=0,lastBazaarRequestAt=0,nextBazaarRequestAt=0,lastHistoryRefreshAt=0,lastSkyahRequestAt=0,nextSnipelineRequestAt=0;
@@ -58,7 +58,7 @@ let score=Math.min(100,Math.max(0,Math.round(price+liquidity+spread)));
 return{score,discount,history:h}}
 async function getJson(url,expectSuccess=true){let controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
 try{let r=await fetch(url,{signal:controller.signal});
-if(!r.ok){let error=Error("HTTP "+r.status);error.status=r.status;let retryAfter=Number(r.headers.get("Retry-After"));if(Number.isFinite(retryAfter)&&retryAfter>0)error.retryAfter=retryAfter*1000;throw error;}
+if(!r.ok){let error=Error("HTTP "+r.status);error.status=r.status;let retryAfterHeader=r.headers.get("Retry-After")||"",retryAfter=Number(retryAfterHeader);if(Number.isFinite(retryAfter)&&retryAfter>0)error.retryAfter=retryAfter*1000;else{let retryAt=Date.parse(retryAfterHeader);if(Number.isFinite(retryAt)&&retryAt>Date.now())error.retryAfter=retryAt-Date.now();}throw error;}
 if(url===BAZAAR){let cacheControl=r.headers.get("Cache-Control")||"",match=cacheControl.match(/(?:^|,)\s*max-age=(\d+)/i),serverMaxAge=match?Number(match[1])*1000:0;
 nextBazaarRequestAt=Date.now()+Math.max(BAZAAR_MIN_INTERVAL_MS,Number.isFinite(serverMaxAge)?serverMaxAge:0)}
 let j=await r.json();
@@ -83,7 +83,7 @@ changed=true}}
 if(changed)save(HISTORY_KEY,skyahHistory);
 return snapshot}
 function historySamplesAvailable(id){
-let skyah=Array.isArray(skyahHistory[id])?skyahHistory[id].filter(point=>Array.isArray(point)&&point[0]>=Date.now()-SKYAH_HISTORY_WINDOW_MS&&point[0]<=Date.now()):[],snipeline=Array.isArray(snipelineHistory[id]?.points)?snipelineHistory[id].points:[];
+let now=Date.now(),cutoff=now-HISTORY_WINDOW_MS,skyah=Array.isArray(skyahHistory[id])?skyahHistory[id].filter(point=>Array.isArray(point)&&point.length>=3&&Number.isFinite(point[0])&&point[0]>=now-SKYAH_HISTORY_WINDOW_MS&&point[0]<=now&&((Number.isFinite(point[1])&&point[1]>0)||(Number.isFinite(point[2])&&point[2]>0))):[],snipeline=Array.isArray(snipelineHistory[id]?.points)?snipelineHistory[id].points.filter(point=>Array.isArray(point)&&point.length>=3&&Number.isFinite(point[0])&&point[0]>=cutoff&&point[0]<=now&&((Number.isFinite(point[1])&&point[1]>0)||(Number.isFinite(point[2])&&point[2]>0))):[];
 return skyah.length>0||snipeline.length>0}
 async function loadExternalHistory(force=false){if(historyBusy)return;
 if(force&&lastHistoryRefreshAt&&Date.now()-lastHistoryRefreshAt<5*60000)return;
@@ -99,7 +99,7 @@ for(let index=0;index<queue.length;index++){
 let p=queue[index];historyStatus[p.id]="loading";
 let wait=Math.max(0,nextSnipelineRequestAt-Date.now());
 if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
-nextSnipelineRequestAt=Date.now()+1000;
+nextSnipelineRequestAt=Date.now()+SNIPLINE_REQUEST_INTERVAL_MS;
 try{
 let data=await getJson(SNIPLINE_BAZAAR+encodeURIComponent(p.id)+"?range=month",false),history=parseSnipelineBazaar(data,Date.now(),HISTORY_WINDOW_MS);
 snipelineHistory[p.id]={fetchedAt:Date.now(),points:history.points};
@@ -222,7 +222,7 @@ $("staleNotice").hidden=true;
 $("staleNotice").textContent="";
 setStatus("Live Bazaar data loaded · "+products.length+" eligible shards","ok");
 render();
-if(storageWarning)setStatus("This browser cannot save your watchlist. Changes may not be saved.","error");
+if(storageWarning)setStatus("This browser cannot save local data. Your watchlist or cached history may not persist.","error");
 loadExternalHistory()}catch(e){setStatus("Could not refresh Bazaar data: "+e.message,"error");
 if(products.length&&lastSuccessfulRefresh){let lastTime=new Date(lastSuccessfulRefresh).toLocaleTimeString();
 $("staleNotice").hidden=false;
