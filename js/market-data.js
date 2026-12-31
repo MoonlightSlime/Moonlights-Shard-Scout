@@ -109,6 +109,25 @@ export function parseSkyahBazaar(data) {
   return { updated, products };
 }
 
+export function mergeSnipelineHistory(existingPoints, incomingPoints, now = Date.now(), windowMs = DEFAULT_HISTORY_WINDOW_MS) {
+  const cutoff = now - windowMs;
+  const merged = new Map();
+  const validPrice = (value) => Number.isFinite(value) && value > 0 ? value : null;
+
+  for (const point of [...(Array.isArray(existingPoints) ? existingPoints : []), ...(Array.isArray(incomingPoints) ? incomingPoints : [])]) {
+    if (!Array.isArray(point) || point.length < 3) continue;
+    const [timestamp, rawBuy, rawSell] = point;
+    if (!Number.isFinite(timestamp) || timestamp < cutoff || timestamp > now) continue;
+
+    const previous = merged.get(timestamp) ?? [timestamp, null, null];
+    const buy = validPrice(rawBuy) ?? previous[1];
+    const sell = validPrice(rawSell) ?? previous[2];
+    if (buy !== null || sell !== null) merged.set(timestamp, [timestamp, buy, sell]);
+  }
+
+  return [...merged.values()].sort((a, b) => a[0] - b[0]);
+}
+
 export function parseSnipelineBazaar(data, now = Date.now(), windowMs = DEFAULT_HISTORY_WINDOW_MS) {
   if (!data || typeof data !== "object" || !Array.isArray(data.hours)) {
     throw new Error("Snipeline response did not contain hourly Bazaar history");
