@@ -5,7 +5,7 @@ import { getHighestBuyOrder, getLowestSellOffer, hasOpportunityScoreHistory, cal
 const BAZAAR="https://api.hypixel.net/v2/skyblock/bazaar",ITEMS="https://api.hypixel.net/v2/resources/skyblock/items",SKYAH_BAZAAR="https://api.skyah.net/v1/bazaar.json",SNIPLINE_BAZAAR="https://snipeline.net/api/v1/bazaar/",FKEY="shardScoutWatchlist_v1",HISTORY_KEY="shardScoutSkyahHistory_v1",SNIPLINE_HISTORY_KEY="shardScoutSnipelineHistory_v1",HISTORY_WINDOW_MS=30*24*60*60*1000,SKYAH_SAMPLE_INTERVAL_MS=15*60*1000,SKYAH_HISTORY_WINDOW_MS=3*24*60*60*1000,SNIPLINE_REFRESH_MS=60*60*1000,SNIPLINE_REQUEST_INTERVAL_MS=2000,BAZAAR_MIN_INTERVAL_MS=60*1000;
 
 const $=id=>document.getElementById(id);
-let products=[],names={},skyahHistory=load(HISTORY_KEY,{}),snipelineHistory=load(SNIPLINE_HISTORY_KEY,{}),historyUnavailable=new Set(),historyStatus={},historyRetryAfter={},favorites=new Set(loadStringArray(FKEY)),selected="",busy=false,watchOnly=false,historyBusy=false,storageWarning=false,lastSuccessfulRefresh=0,lastBazaarRequestAt=0,nextBazaarRequestAt=0,lastHistoryRefreshAt=0,lastSkyahRequestAt=0,nextSnipelineRequestAt=0,historyQueueProgress={total:0,completed:0,current:""};
+let products=[],names={},skyahHistory=load(HISTORY_KEY,{}),snipelineHistory=load(SNIPLINE_HISTORY_KEY,{}),historyUnavailable=new Set(),historyStatus={},historyRetryAfter={},favorites=new Set(loadStringArray(FKEY)),selected="",busy=false,namesBusy=false,lastNamesAttemptAt=0,watchOnly=false,historyBusy=false,storageWarning=false,lastSuccessfulRefresh=0,lastBazaarRequestAt=0,nextBazaarRequestAt=0,lastHistoryRefreshAt=0,lastSkyahRequestAt=0,nextSnipelineRequestAt=0,historyQueueProgress={total:0,completed:0,current:""};
 
 function load(k,f){try{let raw=localStorage.getItem(k);
 return raw===null?f:JSON.parse(raw)??f}catch{return f}}if(!skyahHistory||typeof skyahHistory!=="object"||Array.isArray(skyahHistory))skyahHistory={};if(!snipelineHistory||typeof snipelineHistory!=="object"||Array.isArray(snipelineHistory))snipelineHistory={};function loadStringArray(k){let v=load(k,[]);
@@ -59,9 +59,11 @@ let j=await r.json();
 if(expectSuccess&&j.success===false)throw Error(j.cause||"The API returned an unsuccessful response");
 return j}catch(e){if(e.name==="AbortError")throw Error("Request timed out after 12 seconds");
 throw e}finally{clearTimeout(timer)}}
-async function loadNames(){try{let d=await getJson(ITEMS);
+async function loadNames(){if(namesBusy||Date.now()-lastNamesAttemptAt<5*60*1000)return;
+namesBusy=true;lastNamesAttemptAt=Date.now();
+try{let d=await getJson(ITEMS);
 let arr=Array.isArray(d.items)?d.items:Object.values(d.items||{});
-for(let item of arr)if(item&&item.id&&item.name)names[item.id]=item.name}catch(e){console.warn("Could not load Hypixel item names:",e)}}
+for(let item of arr)if(item&&item.id&&item.name)names[item.id]=item.name}catch(e){console.warn("Could not load Hypixel item names:",e)}finally{namesBusy=false}}
 function build(data){if(!data||!data.products||typeof data.products!=="object"||Array.isArray(data.products))throw Error("Hypixel response did not contain Bazaar products");let out=[];
 for(let [id,p] of Object.entries(data.products||{})){if(!p||typeof p!=="object"||!wanted(id))continue;
 let buyEntry=highestBuyOrder(p),sellEntry=lowestSellOffer(p),buyOrder=buyEntry?num(buyEntry.pricePerUnit):0,sellOffer=sellEntry?num(sellEntry.pricePerUnit):0,q=p.quick_status||{};
@@ -135,7 +137,7 @@ let scores=products.map(p=>evaluate(p).score).filter(x=>x!==null);
 $("topScore").textContent=scores.length?Math.max(...scores)+"/100":"—";
 $("shown").textContent=a.length+" shown";
 const progress=$("historyProgress");
-if(progress){progress.textContent=historyBusy?"History "+historyQueueProgress.completed+"/"+historyQueueProgress.total+(historyQueueProgress.current?" · "+historyQueueProgress.current:""):lastHistoryRefreshAt?"History up to date":"History waiting";}
+if(progress){let retrying=Object.values(historyStatus).some(status=>status==="error");progress.textContent=historyBusy?"History "+historyQueueProgress.completed+"/"+historyQueueProgress.total+(historyQueueProgress.current?" · "+historyQueueProgress.current:""):retrying?"History retry pending":lastHistoryRefreshAt?"History up to date":"History waiting";}
 
 if(selected&&!a.some(p=>p.id===selected)){selected="";
 $("detail").innerHTML='<div class="empty">The selected shard is hidden by the current filters.</div>'}if(!a.length){$("rows").innerHTML='<tr><td colspan="5" class="empty">No shards match these filters. Try clearing a filter or changing your search.</td></tr>';
@@ -159,8 +161,7 @@ save(FKEY,[...favorites]);
 $("favoritesOnly").textContent=watchOnly?"★ Showing watchlist":"☆ Watchlist only";
 render()}
 function select(id){selected=id;
-render();
-detail(id)}
+render()}
 function detail(id){let p=products.find(x=>x.id===id);
 if(!p)return;
 let e=evaluate(p),h=e.history,sell=sellAdvice(p,h),chartDescription=historyDescription(h.buySamples,h.avgBuy),qty=Math.max(1,Math.floor(num($("quantity").value,1))),tax=1.25,target=p.sellOffer>0?p.sellOffer:0;
@@ -210,7 +211,7 @@ if(lastBazaarRequestAt&&Date.now()<nextBazaarRequestAt){let seconds=Math.ceil((n
 setStatus("Using cached Bazaar data · next automatic update in "+seconds+"s","ok");
 return}
 busy=true;
-try{if(!Object.keys(names).length)await loadNames();
+try{if(!Object.keys(names).length)loadNames();
 lastBazaarRequestAt=Date.now();
 nextBazaarRequestAt=lastBazaarRequestAt+BAZAAR_MIN_INTERVAL_MS;
 let data=await getJson(BAZAAR);
