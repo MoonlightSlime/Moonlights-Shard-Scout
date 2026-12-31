@@ -1,8 +1,8 @@
-import { getHighestBuyOrder, getLowestSellOffer, hasMinimumSamples, hasOpportunityScoreHistory, isShardProduct, parseSkyahBazaar, parseSnipelineBazaar, timeWeightedAverage } from "./market-data.js";
+import { getHighestBuyOrder, getLowestSellOffer, hasOpportunityScoreHistory, calculateOpportunityScore, isShardProduct, parseSkyahBazaar, parseSnipelineBazaar, timeWeightedAverage } from "./market-data.js";
 
 (()=>{"use strict";
 
-const BAZAAR="https://api.hypixel.net/v2/skyblock/bazaar",ITEMS="https://api.hypixel.net/v2/resources/skyblock/items",SKYAH_BAZAAR="https://api.skyah.net/v1/bazaar.json",SNIPLINE_BAZAAR="https://snipeline.net/api/v1/bazaar/",FKEY="shardScoutWatchlist_v1",HISTORY_KEY="shardScoutSkyahHistory_v1",SNIPLINE_HISTORY_KEY="shardScoutSnipelineHistory_v1",MIN_HISTORY_POINTS=4,HISTORY_WINDOW_MS=30*24*60*60*1000,SKYAH_SAMPLE_INTERVAL_MS=15*60*1000,SKYAH_HISTORY_WINDOW_MS=3*24*60*60*1000,SNIPLINE_REFRESH_MS=60*60*1000,SNIPLINE_REQUEST_INTERVAL_MS=2000,BAZAAR_MIN_INTERVAL_MS=60*1000;
+const BAZAAR="https://api.hypixel.net/v2/skyblock/bazaar",ITEMS="https://api.hypixel.net/v2/resources/skyblock/items",SKYAH_BAZAAR="https://api.skyah.net/v1/bazaar.json",SNIPLINE_BAZAAR="https://snipeline.net/api/v1/bazaar/",FKEY="shardScoutWatchlist_v1",HISTORY_KEY="shardScoutSkyahHistory_v1",SNIPLINE_HISTORY_KEY="shardScoutSnipelineHistory_v1",HISTORY_WINDOW_MS=30*24*60*60*1000,SKYAH_SAMPLE_INTERVAL_MS=15*60*1000,SKYAH_HISTORY_WINDOW_MS=3*24*60*60*1000,SNIPLINE_REFRESH_MS=60*60*1000,SNIPLINE_REQUEST_INTERVAL_MS=2000,BAZAAR_MIN_INTERVAL_MS=60*1000;
 
 const $=id=>document.getElementById(id);
 let products=[],names={},skyahHistory=load(HISTORY_KEY,{}),snipelineHistory=load(SNIPLINE_HISTORY_KEY,{}),historyUnavailable=new Set(),historyStatus={},historyRetryAfter={},favorites=new Set(loadStringArray(FKEY)),selected="",busy=false,watchOnly=false,historyBusy=false,storageWarning=false,lastSuccessfulRefresh=0,lastBazaarRequestAt=0,nextBazaarRequestAt=0,lastHistoryRefreshAt=0,lastSkyahRequestAt=0,nextSnipelineRequestAt=0,historyQueueProgress={total:0,completed:0,current:""};
@@ -37,7 +37,7 @@ return{avgInstantBuy:h.avgSell,avgInstantSell:h.avgBuy,instantBuyCount:h.sellSam
 function historyDescription(samples,average){if(!samples.length)return "No price observations are available in the last 30 days.";
 let range=priceRange(samples),first=new Date(samples[0].t).toLocaleDateString(),last=new Date(samples[samples.length-1].t).toLocaleDateString();
 return "Last 30 days: "+samples.length+" observations from "+first+" to "+last+". Time-weighted average "+money(average)+" coins; observed range "+money(range.low)+" to "+money(range.high)+" coins."}
-function sellAdvice(p,h=histStats(p.id)){if(!hasMinimumSamples(h.sellSamples,MIN_HISTORY_POINTS))return{premium:null,label:h.sellSamples.length?"Building Buy Instantly history":"No historical Buy Instantly data",kind:"none",target:null};
+function sellAdvice(p,h=histStats(p.id)){if(!h.sellSamples.length)return{premium:null,label:h.sellSamples.length?"Building Buy Instantly history":"No historical Buy Instantly data",kind:"none",target:null};
 if(!h.avgSell||!p.sellOffer)return{premium:null,label:"No current comparison available",kind:"none",target:null};
 let premium=(p.sellOffer-h.avgSell)/h.avgSell;
 if(premium>=.2)return{premium,label:"Far above average",kind:"hot",target:p.sellOffer};
@@ -48,13 +48,9 @@ return{premium,label:"Near average",kind:"none",target:p.sellOffer}}
 function activity(p){let q=p.quick_status||{};
 return Math.max(num(q.buyMovingWeek),num(q.sellMovingWeek))}
 function evaluate(p){let h=histStats(p.id);
-if(!hasOpportunityScoreHistory(h.buySamples,p.buyOrder,MIN_HISTORY_POINTS)||!h.avgBuy)return{score:null,discount:null,history:h};
+if(!hasOpportunityScoreHistory(h.buySamples,p.buyOrder)||!h.avgBuy)return{score:null,discount:null,history:h};
 let discount=(h.avgBuy-p.buyOrder)/h.avgBuy;
-let price=Math.max(0,Math.min(65,discount*180));
-let liquidity=Math.min(25,Math.log10(1+Math.max(0,p.weekly))*5);
-let gap=p.sellOffer>0?Math.max(0,(p.sellOffer-p.buyOrder)/p.sellOffer):1;
-let spread=p.sellOffer>0&&p.sellOffer>=p.buyOrder?Math.min(10,Math.max(0,10-gap*100)):0;
-let score=Math.min(100,Math.max(0,Math.round(price+liquidity+spread)));
+let score=calculateOpportunityScore(discount,p.weekly,p.buyOrder,p.sellOffer);
 return{score,discount,history:h}}
 async function getJson(url,expectSuccess=true){let controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
 try{let r=await fetch(url,{signal:controller.signal});
@@ -122,7 +118,7 @@ render()
 }finally{historyBusy=false}}
 function filtered(){let q=$("search").value.trim().toLowerCase(),min=Math.max(0,num($("minVolume").value)),max=num($("maxBuyOrder").value,Infinity),hide=$("hideUntracked").checked;
 let a=products.filter(p=>{let h=histStats(p.id);
-return(p.name.toLowerCase().includes(q)||p.id.toLowerCase().includes(q))&&p.weekly>=min&&(!Number.isFinite(max)||max<=0||p.buyOrder<=max)&&(!hide||(h.buySamples.length>=MIN_HISTORY_POINTS&&h.sellSamples.length>=MIN_HISTORY_POINTS))&&(!watchOnly||favorites.has(p.id))});
+return(p.name.toLowerCase().includes(q)||p.id.toLowerCase().includes(q))&&p.weekly>=min&&(!Number.isFinite(max)||max<=0||p.buyOrder<=max)&&(!hide||(historySamplesAvailable(p.id)))&&(!watchOnly||favorites.has(p.id))});
 let mode=$("sort").value;
 a.sort((x,y)=>{let a=evaluate(x),b=evaluate(y);
 if(mode==="score")return(b.score??-1)-(a.score??-1)||(b.discount??-Infinity)-(a.discount??-Infinity);
@@ -134,7 +130,7 @@ if(mode==="volume")return y.weekly-x.weekly;
 if(mode==="spread")return(y.gap??-Infinity)-(x.gap??-Infinity);
 return 0});
 return a}
-function scoreStatus(id,h){if(historyStatus[id]==="queued")return "Queued for history";if(historyStatus[id]==="loading")return "Loading history";if(historyStatus[id]==="error")return "History fetch failed · retrying";if(historyStatus[id]==="unavailable")return "No historical data available";if(h.buySamples.length<MIN_HISTORY_POINTS)return "Insufficient Sell Instantly history ("+h.buySamples.length+"/"+MIN_HISTORY_POINTS+")";return "No InstaSell orders · price is 0"}
+function scoreStatus(id,h){if(historyStatus[id]==="queued")return "Queued for history";if(historyStatus[id]==="loading")return "Loading history";if(historyStatus[id]==="error")return "History fetch failed · retrying";if(historyStatus[id]==="unavailable")return "No historical data available";if(!h.buySamples.length)return "No historical Sell Instantly data available";return "No InstaSell orders · price is 0"}
 function render(){let a=filtered();
 $("count").textContent=products.length.toLocaleString();
 let scores=products.map(p=>evaluate(p).score).filter(x=>x!==null);
