@@ -454,22 +454,15 @@ tbody tr:last-child td {
   font-weight: var(--weight-bold);
 }
 
-.sell-signal,
 .no-score {
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
 }
 
-.sell-hot,
 .positive {
   color: var(--positive);
 }
 
-.sell-warm {
-  color: var(--warning);
-}
-
-.sell-cold,
 .negative {
   color: var(--negative);
 }
