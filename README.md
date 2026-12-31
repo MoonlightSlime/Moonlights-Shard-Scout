@@ -54,10 +54,8 @@ Then open http://localhost:8000.
 Run validation locally with `npm test` and `npm run check` (Node.js 22+). Node.js 22+ is only needed to run the built-in tests and checks.
 
 ## Data and privacy
-Shard Scout uses public Hypixel Bazaar and item-resource endpoints plus Skytrack instant-trade
-history. It does not ask for a Minecraft or Hypixel login, connect to a player account, or place
-orders. Only the watchlist is stored in this browser's local storage; price history is loaded from
-Skytrack.
+Shard Scout uses public Hypixel Bazaar and item-resource endpoints plus SkyAH Bazaar snapshots with Snipeline hourly history as a fallback. It does not ask for a Minecraft or Hypixel login, connect to a player account, or place
+orders. Only the watchlist is stored in this browser's local storage; historical Bazaar data is loaded from SkyAH and Snipeline. Snipeline is credited in the app footer.
 
 See [Data sources and interpretation](docs/DATA-SOURCES.md).
 
