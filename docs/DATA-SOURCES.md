@@ -35,7 +35,7 @@
 - Returns hourly averages for Buy Instantly (`insta_buy`) and Sell Instantly (`insta_sell`), oldest first, over the requested range.
 - The API permits browser requests from any origin, is free without a key, and has a limit of 100 requests per minute per IP. Shard Scout spaces requests at approximately one every two seconds (30 per minute per app instance) and refreshes cached history at most hourly.
 - Snipeline requires a visible link to `https://snipeline.net` wherever its data is displayed. The app provides this attribution in its footer.
-- Snipeline hourly averages are not exact historical best-order quotes. They are used as a fallback trend baseline when local SkyAH snapshots are unavailable or sparse.
+- Snipeline hourly averages are not exact historical best-order quotes. They complement the shorter local SkyAH snapshot history by supplying hourly observations between snapshots and a longer baseline.
 
 ### Combining the sources
 
