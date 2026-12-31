@@ -98,8 +98,7 @@ test("SkyAH Bazaar snapshots preserve instant-buy and instant-sell sides", () =>
     buy: 125,
     sell: 100
   });
-  assert.equal(result.products[1].buy, null);
-  assert.equal(result.products[1].sell, null);
+  assert.equal(result.products.length, 1);
 });
 
 test("SkyAH parser rejects malformed or empty snapshots", () => {
