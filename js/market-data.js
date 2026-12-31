@@ -82,15 +82,17 @@ export function parseSkyahBazaar(data) {
 
   const products = [];
   for (const [id, product] of Object.entries(data.products)) {
-    if (!product || typeof product !== "object") continue;
+    if (!product || typeof product !== "object" || Array.isArray(product)) continue;
     const buy = Number(product.buy);
     const sell = Number(product.sell);
-    products.push({
-      id,
-      t: updated,
-      buy: Number.isFinite(buy) && buy > 0 ? buy : null,
-      sell: Number.isFinite(sell) && sell > 0 ? sell : null
-    });
+    const validBuy = Number.isFinite(buy) && buy > 0 ? buy : null;
+    const validSell = Number.isFinite(sell) && sell > 0 ? sell : null;
+    if (validBuy === null && validSell === null) continue;
+    products.push({ id, t: updated, buy: validBuy, sell: validSell });
+  }
+
+  if (products.length === 0) {
+    throw new Error("SkyAH response did not contain valid Bazaar product prices");
   }
 
   return { updated, products };
