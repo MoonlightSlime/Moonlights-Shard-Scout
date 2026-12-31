@@ -36,6 +36,7 @@ const DEFAULT_HISTORY_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function recentHistoryWindow(samples, now = Date.now(), windowMs = DEFAULT_HISTORY_WINDOW_MS) {
   const cutoff = now - windowMs;
+  if (!Array.isArray(samples)) return [];
   return samples.filter((sample) =>
     Number.isFinite(sample?.t) && sample.t >= cutoff && sample.t <= now &&
     Number.isFinite(sample?.p) && sample.p > 0
@@ -64,7 +65,10 @@ export function hasMinimumSamples(samples, minimum = 4) {
 }
 
 export function hasOpportunityScoreHistory(sellInstantSamples, currentBuyOrder) {
-  return Array.isArray(sellInstantSamples) && sellInstantSamples.length > 0 &&
+  return Array.isArray(sellInstantSamples) &&
+    sellInstantSamples.some((sample) =>
+      Number.isFinite(sample?.t) && Number.isFinite(sample?.p) && sample.p > 0
+    ) &&
     Number.isFinite(currentBuyOrder) && currentBuyOrder > 0;
 }
 
@@ -80,14 +84,14 @@ export function calculateOpportunityScore(discount, weeklyVolume, buyOrder, sell
 }
 
 
-export function parseSkyahBazaar(data) {
+export function parseSkyahBazaar(data, now = Date.now()) {
   if (!data || typeof data !== "object" || !data.products ||
       typeof data.products !== "object" || Array.isArray(data.products)) {
     throw new Error("SkyAH response did not contain Bazaar products");
   }
 
   const updated = Number(data.updated) * 1000;
-  if (!Number.isFinite(updated) || updated <= 0) {
+  if (!Number.isFinite(updated) || updated <= 0 || updated > now + 5 * 60 * 1000) {
     throw new Error("SkyAH response did not contain a valid update timestamp");
   }
 
