@@ -231,14 +231,12 @@ $("updated").textContent="Last successful update "+lastTime}else{$("staleNotice"
 $("updated").textContent="Waiting for a successful update";
 renderNoData("Could not load Bazaar data. Check your connection; the app will retry automatically.");
 $("detail").innerHTML='<div class="empty">Market details will appear after Bazaar data loads.</div>'}}finally{busy=false;}}
-function renderSelected(){if(selected&&products.some(p=>p.id===selected))detail(selected)}
 $("favoritesOnly").addEventListener("click",()=>{watchOnly=!watchOnly;
 $("favoritesOnly").setAttribute("aria-pressed",String(watchOnly));
 $("favoritesOnly").textContent=watchOnly?"★ Showing watchlist":"☆ Watchlist only";
 render()});
 ["search","sort","minVolume","maxBuyOrder","hideUntracked"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",render));
-$("quantity").addEventListener("input",()=>{render();
-renderSelected()});
+$("quantity").addEventListener("input",render);
 refresh();
 setInterval(refresh,60000);
 setInterval(()=>{if(document.visibilityState==="visible")loadExternalHistory(true)},5*60000);
