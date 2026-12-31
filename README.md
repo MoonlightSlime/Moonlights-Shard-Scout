@@ -9,11 +9,11 @@ comparing recent 30-day price trends, and estimating potential profit.
 
 ## Features
 - Live Hypixel Bazaar prices for eligible shard products.
-- Highest Buy Order and Lowest Sell Offer targets, refreshed from Hypixel no more often than once per 60 seconds, while respecting longer server cache instructions.
+- InstaSell Price and Lowest Sell Offer targets, refreshed from Hypixel no more often than once per 60 seconds, while respecting longer server cache instructions.
 - 30-day Bazaar history using SkyAH best-order snapshots and Snipeline hourly averages as a fallback.
 - Buy Order and Sell Offer signals to help identify shards for patient limit orders.
 - Search, sorting, activity and price filters, and a persistent browser-local watchlist.
-- Per-shard market details, price history chart, and flip calculator.
+- Simple per-shard price history and flip calculator.
 - Consistent dark interface with compact shard cards on narrow screens.
 
 ## Project structure
