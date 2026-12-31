@@ -124,3 +124,54 @@ test("Skytrack history accepts documented empty tiers", () => {
   assert.deepEqual(history.sellInstantSamples, []);
   assert.deepEqual(history.buyInstantSamples, []);
 });
+
+
+import { parseSkyahBazaar, parseSnipelineBazaar } from "../js/market-data.js";
+
+test("SkyAH Bazaar snapshots preserve instant-buy and instant-sell sides", () => {
+  const result = parseSkyahBazaar({
+    updated: 1_800_000_000,
+    products: {
+      SHARD_TEST: { buy: 125, sell: 100 },
+      SHARD_EMPTY: { buy: null, sell: null }
+    }
+  });
+  assert.equal(result.updated, 1_800_000_000_000);
+  assert.deepEqual(result.products[0], {
+    id: "SHARD_TEST",
+    t: 1_800_000_000_000,
+    buy: 125,
+    sell: 100
+  });
+  assert.equal(result.products[1].buy, null);
+  assert.equal(result.products[1].sell, null);
+});
+
+test("SkyAH parser rejects malformed snapshots", () => {
+  assert.throws(() => parseSkyahBazaar({ products: {} }), /valid update timestamp/);
+  assert.throws(() => parseSkyahBazaar({ updated: 1_800_000_000, products: [] }), /did not contain Bazaar products/);
+});
+
+test("Snipeline Bazaar history parses hourly Buy Instantly and Sell Instantly averages", () => {
+  const now = Date.parse("2026-12-30T12:00:00Z");
+  const history = parseSnipelineBazaar({
+    product: "SHARD_TEST",
+    hours: [
+      { time: "2026-12-30T10:00:00Z", insta_buy: 125, insta_sell: 100 },
+      { time: "2026-12-30T11:00:00Z", insta_buy: 130, insta_sell: 105 }
+    ]
+  }, now);
+  assert.deepEqual(history.buyInstantSamples, [
+    { t: Date.parse("2026-12-30T10:00:00Z"), p: 125 },
+    { t: Date.parse("2026-12-30T11:00:00Z"), p: 130 }
+  ]);
+  assert.deepEqual(history.sellInstantSamples, [
+    { t: Date.parse("2026-12-30T10:00:00Z"), p: 100 },
+    { t: Date.parse("2026-12-30T11:00:00Z"), p: 105 }
+  ]);
+});
+
+test("Snipeline parser rejects malformed nonempty history", () => {
+  assert.throws(() => parseSnipelineBazaar({ hours: {} }), /hourly Bazaar history/);
+  assert.throws(() => parseSnipelineBazaar({ hours: [{ time: "bad", insta_buy: 10, insta_sell: 9 }] }), /valid hourly prices/);
+});
