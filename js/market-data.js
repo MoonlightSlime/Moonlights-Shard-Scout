@@ -144,3 +144,73 @@ export function parseSkytrackHistory(data, now = Date.now(), windowMs = DEFAULT_
     buyInstantSamples: sellOfferSide
   };
 }
+
+
+export function parseSkyahBazaar(data) {
+  if (!data || typeof data !== "object" || !data.products ||
+      typeof data.products !== "object" || Array.isArray(data.products)) {
+    throw new Error("SkyAH response did not contain Bazaar products");
+  }
+
+  const updated = Number(data.updated) * 1000;
+  if (!Number.isFinite(updated) || updated <= 0) {
+    throw new Error("SkyAH response did not contain a valid update timestamp");
+  }
+
+  const products = [];
+  for (const [id, product] of Object.entries(data.products)) {
+    if (!product || typeof product !== "object") continue;
+    const buy = Number(product.buy);
+    const sell = Number(product.sell);
+    products.push({
+      id,
+      t: updated,
+      buy: Number.isFinite(buy) && buy > 0 ? buy : null,
+      sell: Number.isFinite(sell) && sell > 0 ? sell : null
+    });
+  }
+
+  return { updated, products };
+}
+
+export function parseSnipelineBazaar(data, now = Date.now(), windowMs = DEFAULT_HISTORY_WINDOW_MS) {
+  if (!data || typeof data !== "object" || !Array.isArray(data.hours)) {
+    throw new Error("Snipeline response did not contain hourly Bazaar history");
+  }
+
+  const points = [];
+  let validPointCount = 0;
+  for (const point of data.hours) {
+    if (!point || typeof point !== "object") continue;
+    const timestamp = Date.parse(point.time);
+    if (!Number.isFinite(timestamp) || timestamp <= 0) continue;
+
+    const buy = Number(point.insta_buy);
+    const sell = Number(point.insta_sell);
+    const validBuy = Number.isFinite(buy) && buy > 0 ? buy : null;
+    const validSell = Number.isFinite(sell) && sell > 0 ? sell : null;
+    if (validBuy === null && validSell === null) continue;
+
+    points.push([timestamp, validBuy, validSell]);
+    validPointCount += 1;
+  }
+
+  if (data.hours.length > 0 && validPointCount === 0) {
+    throw new Error("Snipeline response did not contain valid hourly prices");
+  }
+
+  const cutoff = now - windowMs;
+  const recent = points
+    .filter(([timestamp]) => timestamp >= cutoff && timestamp <= now)
+    .sort((a, b) => a[0] - b[0]);
+
+  return {
+    points: recent,
+    buyInstantSamples: recent
+      .filter((point) => Number.isFinite(point[1]) && point[1] > 0)
+      .map(([t, p]) => ({ t, p: p })),
+    sellInstantSamples: recent
+      .filter((point) => Number.isFinite(point[2]) && point[2] > 0)
+      .map(([t, p]) => ({ t, p: p }))
+  };
+}
