@@ -19,7 +19,7 @@
 
 ## Historical prices
 
-### Primary: SkyAH
+### SkyAH snapshots
 
 - API documentation: `https://skyah.net/api`
 - Live Bazaar endpoint: `https://api.skyah.net/v1/bazaar.json`
@@ -28,7 +28,7 @@
 - SkyAH's separate beta daily archive contains one-minute observations and five levels of each order-book side, but it is a compressed 15–18 MB daily file. Shard Scout does not download those large archives into visitors' browsers.
 - The live snapshot endpoint is attempted directly from the browser. If it fails (including a browser CORS failure), the app continues using Snipeline's history.
 
-### Backup: Snipeline
+### Snipeline hourly history
 
 - Developer documentation: `https://snipeline.net/developers`
 - Bazaar endpoint pattern: `https://snipeline.net/api/v1/bazaar/{product}?range=month`
