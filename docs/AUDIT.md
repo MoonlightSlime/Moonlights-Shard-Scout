@@ -49,7 +49,7 @@ Historical snapshots and Snipeline responses are now also stored locally, so a q
 - Snipeline monthly history is cached locally for one hour. Its requests are sequential and spaced two seconds apart per app instance.
 - Both sources are normalized to the same sides and combined by timestamp. Exact timestamp collisions prefer valid SkyAH values; Snipeline supplies the longer hourly baseline and observations between local SkyAH snapshots.
 - Historical calculations use the latest 30 days. The time-weighted average holds each observation until the next observation; it does not fabricate data before the first observation.
-- Four Sell Instantly samples plus a valid current Highest Buy Order are required for the opportunity score. The Sell Offer comparison independently requires four Buy Instantly samples and a valid current Lowest Sell Offer.
+- At least one valid historical Sell Instantly observation from SkyAH or Snipeline plus a valid current Highest Buy Order is required for the opportunity score. The Sell Offer comparison independently requires at least one historical Buy Instantly observation and a valid current Lowest Sell Offer. Live Hypixel order-book prices do not count as historical observations.
 - The weekly volume estimate uses the higher of Hypixel's Buy Order and Sell Offer moving-week totals rather than adding both sides.
 - The calculator is read-only and never places orders. It subtracts the entered sale tax from sell proceeds only.
 
