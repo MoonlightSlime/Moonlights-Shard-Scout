@@ -455,6 +455,7 @@ tbody tr:last-child td {
 }
 
 .no-score {
+  color: var(--text-muted);
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
 }
@@ -465,10 +466,6 @@ tbody tr:last-child td {
 
 .negative {
   color: var(--negative);
-}
-
-.no-score {
-  color: var(--text-muted);
 }
 
 .star {
