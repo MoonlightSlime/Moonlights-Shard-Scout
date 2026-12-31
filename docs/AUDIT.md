@@ -13,7 +13,9 @@ This audit addressed several maintenance and correctness issues:
 - Corrected the Buy Order sort and maximum-price filter labels, and made zero-price order books sort as zero rather than as missing data.
 - Preserved and merged existing Snipeline observations during refreshes so an empty or partial response cannot erase useful cached history.
 - Corrected the no-score status shown when historical data exists but the current Buy Order is zero.
-- Removed unused market-history calculations and the obsolete four-sample helper/test left behind after the threshold was removed.
+- Removed unused market-history calculations, redundant detail rendering, and obsolete four-sample helper/test left behind after the threshold was removed.
+- Made the optional item-name request non-blocking, so a slow or unavailable names endpoint cannot hold up live Bazaar prices; failed name lookups are backed off for five minutes.
+- Kept history progress from reporting fully up to date while a Snipeline retry is pending.
 - Hardened history helpers against invalid samples and rejected implausibly future-dated SkyAH snapshots.
 - Updated stale data-source wording and replaced the outdated audit record that still described PR #9 as unmerged.
 
