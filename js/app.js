@@ -35,7 +35,7 @@ return{buySamples,sellSamples,avgBuy:averagePrice(buySamples),avgSell:averagePri
 function historyDescription(samples,average){if(!samples.length)return "No price observations are available in the last 30 days.";
 let range=priceRange(samples),first=new Date(samples[0].t).toLocaleDateString(),last=new Date(samples[samples.length-1].t).toLocaleDateString();
 return "Last 30 days: "+samples.length+" observations from "+first+" to "+last+". Time-weighted average "+money(average)+" coins; observed range "+money(range.low)+" to "+money(range.high)+" coins."}
-function sellAdvice(p,h=histStats(p.id)){if(!h.sellSamples.length)return{premium:null,label:h.sellSamples.length?"Building Buy Instantly history":"No historical Buy Instantly data",kind:"none",target:null};
+function sellAdvice(p,h=histStats(p.id)){if(!h.sellSamples.length)return{premium:null,label:"No historical Buy Instantly data",kind:"none",target:null};
 if(!h.avgSell||!p.sellOffer)return{premium:null,label:"No current comparison available",kind:"none",target:null};
 let premium=(p.sellOffer-h.avgSell)/h.avgSell;
 if(premium>=.2)return{premium,label:"Far above average",kind:"hot",target:p.sellOffer};
