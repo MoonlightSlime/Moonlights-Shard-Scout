@@ -5,7 +5,7 @@
 ### Changed
 - Replace Skytrack historical price requests with SkyAH live Bazaar snapshots as the primary source and Snipeline hourly Bazaar history as a fallback.
 - Sample SkyAH's live best-order prices every 15 minutes and retain three days locally; cache Snipeline's hourly history for one hour.
-- Attribute Snipeline in the app footer and throttle its per-product requests below the published 100-per-minute limit.
+- Attribute Snipeline in the app footer and throttle its per-product requests to 30 per minute per app instance, below the published 100-per-minute per-IP limit.
 - Keep historical Buy Instantly and Sell Instantly sides consistent across both providers.
 
 
