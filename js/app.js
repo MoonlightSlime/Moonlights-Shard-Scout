@@ -116,9 +116,9 @@ historyQueueProgress.completed=historyQueueProgress.total;
 lastHistoryRefreshAt=Date.now();
 render()
 }finally{historyBusy=false}}
-function filtered(){let q=$("search").value.trim().toLowerCase(),min=Math.max(0,num($("minVolume").value)),max=num($("maxBuyOrder").value,Infinity),hide=$("hideUntracked").checked;
+function filtered(){let q=$("search").value.trim().toLowerCase(),min=Math.max(0,num($("minVolume").value)),maxRaw=$("maxBuyOrder").value.trim(),max=maxRaw===""?Infinity:num(maxRaw,Infinity),hide=$("hideUntracked").checked;
 let a=products.filter(p=>{let h=histStats(p.id);
-return(p.name.toLowerCase().includes(q)||p.id.toLowerCase().includes(q))&&p.weekly>=min&&(!Number.isFinite(max)||max<=0||p.buyOrder<=max)&&(!hide||(historySamplesAvailable(p.id)))&&(!watchOnly||favorites.has(p.id))});
+return(p.name.toLowerCase().includes(q)||p.id.toLowerCase().includes(q))&&p.weekly>=min&&(!Number.isFinite(max)||p.buyOrder<=max)&&(!hide||(historySamplesAvailable(p.id)))&&(!watchOnly||favorites.has(p.id))});
 let mode=$("sort").value;
 a.sort((x,y)=>{let a=evaluate(x),b=evaluate(y);
 if(mode==="score")return(b.score??-1)-(a.score??-1)||(b.discount??-Infinity)-(a.discount??-Infinity);
