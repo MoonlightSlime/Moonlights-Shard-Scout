@@ -102,9 +102,11 @@ test("SkyAH Bazaar snapshots preserve instant-buy and instant-sell sides", () =>
   assert.equal(result.products[1].sell, null);
 });
 
-test("SkyAH parser rejects malformed snapshots", () => {
+test("SkyAH parser rejects malformed or empty snapshots", () => {
   assert.throws(() => parseSkyahBazaar({ products: {} }), /valid update timestamp/);
   assert.throws(() => parseSkyahBazaar({ updated: 1_800_000_000, products: [] }), /did not contain Bazaar products/);
+  assert.throws(() => parseSkyahBazaar({ updated: 1_800_000_000, products: { SHARD_TEST: {} } }), /valid Bazaar product prices/);
+  assert.throws(() => parseSkyahBazaar({ updated: 1_800_000_000, products: { SHARD_TEST: [] } }), /valid Bazaar product prices/);
 });
 
 test("Snipeline Bazaar history parses hourly Buy Instantly and Sell Instantly averages", () => {
