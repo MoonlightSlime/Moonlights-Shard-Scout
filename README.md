@@ -5,12 +5,12 @@ comparing recent 30-day price trends, and estimating potential profit.
 
 **Live site:** https://moonlightslime.github.io/Moonlights-Shard-Scout/
 
-**Current version:** v0.7.3
+**Current version:** v0.8.0
 
 ## Features
 - Live Hypixel Bazaar prices for eligible shard products.
 - Highest Buy Order and Lowest Sell Offer targets, refreshed from Hypixel no more often than once per 60 seconds, while respecting longer server cache instructions.
-- The latest 30 days of Skytrack Buy Instantly and Sell Instantly history, using time-weighted averages as trend baselines.
+- 30-day Bazaar history using SkyAH best-order snapshots and Snipeline hourly averages as a fallback.
 - Buy Order and Sell Offer signals to help identify shards for patient limit orders.
 - Search, sorting, activity and price filters, and a persistent browser-local watchlist.
 - Per-shard market details, price history chart, and flip calculator.
@@ -54,14 +54,11 @@ Then open http://localhost:8000.
 Run validation locally with `npm test` and `npm run check` (Node.js 22+). Node.js 22+ is only needed to run the built-in tests and checks.
 
 ## Data and privacy
-Shard Scout uses public Hypixel Bazaar and item-resource endpoints plus Skytrack instant-trade
-history. It does not ask for a Minecraft or Hypixel login, connect to a player account, or place
-orders. Only the watchlist is stored in this browser's local storage; price history is loaded from
-Skytrack.
+Shard Scout uses public Hypixel Bazaar and item-resource endpoints plus SkyAH Bazaar snapshots and Snipeline hourly history as a fallback. It does not ask for a Minecraft or Hypixel login, connect to a player account, or place orders. The watchlist and cached historical Bazaar observations are stored in this browser's local storage. SkyAH snapshots are retained for three days, while Snipeline history is cached for one hour. Snipeline is credited in the app footer.
 
 See [Data sources and interpretation](docs/DATA-SOURCES.md).
 
 ## Disclaimer
 Shard Scout is an independent community project and is not affiliated with Hypixel. Market data can be delayed, incomplete, or change before an order fills. Verify prices in-game before making decisions.
 
-**Older-version warning:** Shard Scout v0.7.2 and earlier predate the current Hypixel API policy-alignment updates. Those versions may poll the public Bazaar API more frequently than current caching guidance recommends. Users of older versions should update to v0.7.3 or later. See the [Hypixel API policies](https://developer.hypixel.net/policies/).
+**Older-version warning:** Shard Scout v0.7.2 and earlier predate the current Hypixel API policy-alignment updates. Those versions may poll the public Bazaar API more frequently than current caching guidance recommends. Users of older versions should update to v0.8.0 or later. See the [Hypixel API policies](https://developer.hypixel.net/policies/).

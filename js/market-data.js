@@ -69,78 +69,73 @@ export function hasOpportunityScoreHistory(sellInstantSamples, currentBuyOrder, 
 }
 
 
-export function skytrackSlugFor(itemId) {
-  return String(itemId ?? "")
-    .trim()
-    .toLowerCase()
-    .replaceAll("_", "-")
-    .replaceAll(":", ".");
+export function parseSkyahBazaar(data) {
+  if (!data || typeof data !== "object" || !data.products ||
+      typeof data.products !== "object" || Array.isArray(data.products)) {
+    throw new Error("SkyAH response did not contain Bazaar products");
+  }
+
+  const updated = Number(data.updated) * 1000;
+  if (!Number.isFinite(updated) || updated <= 0) {
+    throw new Error("SkyAH response did not contain a valid update timestamp");
+  }
+
+  const products = [];
+  for (const [id, product] of Object.entries(data.products)) {
+    if (!product || typeof product !== "object" || Array.isArray(product)) continue;
+    const buy = Number(product.buy);
+    const sell = Number(product.sell);
+    const validBuy = Number.isFinite(buy) && buy > 0 ? buy : null;
+    const validSell = Number.isFinite(sell) && sell > 0 ? sell : null;
+    if (validBuy === null && validSell === null) continue;
+    products.push({ id, t: updated, buy: validBuy, sell: validSell });
+  }
+
+  if (products.length === 0) {
+    throw new Error("SkyAH response did not contain valid Bazaar product prices");
+  }
+
+  return { updated, products };
 }
 
-export function parseSkytrackHistory(data, now = Date.now(), windowMs = DEFAULT_HISTORY_WINDOW_MS) {
-  if (!data || typeof data !== "object" || !data.bazaar || typeof data.bazaar !== "object") {
-    throw new Error("Skytrack response did not contain bazaar history");
+export function parseSnipelineBazaar(data, now = Date.now(), windowMs = DEFAULT_HISTORY_WINDOW_MS) {
+  if (!data || typeof data !== "object" || !Array.isArray(data.hours)) {
+    throw new Error("Snipeline response did not contain hourly Bazaar history");
   }
 
-  const tiers = [data.bazaar.raw, data.bazaar.hourly, data.bazaar.daily];
-  if (tiers.some((tier) => tier !== undefined && !Array.isArray(tier))) {
-    throw new Error("Skytrack response contained a malformed history tier");
-  }
-  if (!tiers.some(Array.isArray)) {
-    throw new Error("Skytrack response did not contain history tiers");
-  }
-
-  const byTime = new Map();
-  let invalidPointCount = 0;
+  const points = [];
   let validPointCount = 0;
+  for (const point of data.hours) {
+    if (!point || typeof point !== "object") continue;
+    const timestamp = Date.parse(point.time);
+    if (!Number.isFinite(timestamp) || timestamp <= 0) continue;
 
-  for (const series of tiers) {
-    if (!Array.isArray(series)) continue;
+    const buy = Number(point.insta_buy);
+    const sell = Number(point.insta_sell);
+    const validBuy = Number.isFinite(buy) && buy > 0 ? buy : null;
+    const validSell = Number.isFinite(sell) && sell > 0 ? sell : null;
+    if (validBuy === null && validSell === null) continue;
 
-    for (const point of series) {
-      if (!Array.isArray(point) || point.length < 3) {
-        invalidPointCount += 1;
-        continue;
-      }
-      const timestamp = Number(point[0]);
-      if (!Number.isFinite(timestamp) || timestamp <= 0) {
-        invalidPointCount += 1;
-        continue;
-      }
-      validPointCount += 1;
-
-      const existing = byTime.get(timestamp) ?? [timestamp, null, null];
-      for (const index of [1, 2]) {
-        const value = Number(point[index]);
-        if ((existing[index] === null || !Number.isFinite(existing[index]) || existing[index] <= 0) &&
-            Number.isFinite(value) && value > 0) {
-          existing[index] = value;
-        }
-      }
-      byTime.set(timestamp, existing);
-    }
+    points.push([timestamp, validBuy, validSell]);
+    validPointCount += 1;
   }
 
-  if (invalidPointCount > 0 && validPointCount === 0) {
-    throw new Error("Skytrack response did not contain valid history points");
+  if (data.hours.length > 0 && validPointCount === 0) {
+    throw new Error("Snipeline response did not contain valid hourly prices");
   }
 
-  const points = [...byTime.values()].sort((a, b) => a[0] - b[0]);
-  const buyOrderSide = recentHistoryWindow(
-    points.filter((point) => Number.isFinite(point[2]) && point[2] > 0)
-      .map((point) => ({ t: point[0] * 1000, p: point[2] })),
-    now,
-    windowMs
-  );
-  const sellOfferSide = recentHistoryWindow(
-    points.filter((point) => Number.isFinite(point[1]) && point[1] > 0)
-      .map((point) => ({ t: point[0] * 1000, p: point[1] })),
-    now,
-    windowMs
-  );
+  const cutoff = now - windowMs;
+  const recent = points
+    .filter(([timestamp]) => timestamp >= cutoff && timestamp <= now)
+    .sort((a, b) => a[0] - b[0]);
 
   return {
-    sellInstantSamples: buyOrderSide,
-    buyInstantSamples: sellOfferSide
+    points: recent,
+    buyInstantSamples: recent
+      .filter((point) => Number.isFinite(point[1]) && point[1] > 0)
+      .map(([t, p]) => ({ t, p: p })),
+    sellInstantSamples: recent
+      .filter((point) => Number.isFinite(point[2]) && point[2] > 0)
+      .map(([t, , p]) => ({ t, p }))
   };
 }
