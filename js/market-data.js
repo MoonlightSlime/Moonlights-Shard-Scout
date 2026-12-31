@@ -63,9 +63,20 @@ export function hasMinimumSamples(samples, minimum = 4) {
   return Array.isArray(samples) && Number.isInteger(minimum) && minimum > 0 && samples.length >= minimum;
 }
 
-export function hasOpportunityScoreHistory(sellInstantSamples, currentBuyOrder, minimum = 4) {
-  return hasMinimumSamples(sellInstantSamples, minimum) &&
+export function hasOpportunityScoreHistory(sellInstantSamples, currentBuyOrder) {
+  return Array.isArray(sellInstantSamples) && sellInstantSamples.length > 0 &&
     Number.isFinite(currentBuyOrder) && currentBuyOrder > 0;
+}
+
+export function calculateOpportunityScore(discount, weeklyVolume, buyOrder, sellOffer) {
+  const price = Math.max(0, Math.min(65, discount * 180));
+  const liquidity = Math.min(25, Math.log10(1 + Math.max(0, weeklyVolume)) * 5);
+  const gap = sellOffer > 0 && sellOffer >= buyOrder
+    ? (sellOffer - buyOrder) / sellOffer
+    : 0;
+  // A wider positive gap represents more potential room between the order targets.
+  const spread = Math.min(10, gap * 50);
+  return Math.min(100, Math.max(0, Math.round(price + liquidity + spread)));
 }
 
 

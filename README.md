@@ -5,15 +5,15 @@ comparing recent 30-day price trends, and estimating potential profit.
 
 **Live site:** https://moonlightslime.github.io/Moonlights-Shard-Scout/
 
-**Current version:** v0.8.0
+**Current version:** v0.8.1
 
 ## Features
 - Live Hypixel Bazaar prices for eligible shard products.
-- Highest Buy Order and Lowest Sell Offer targets, refreshed from Hypixel no more often than once per 60 seconds, while respecting longer server cache instructions.
+- InstaSell Price and Lowest Sell Offer targets, refreshed from Hypixel no more often than once per 60 seconds, while respecting longer server cache instructions.
 - 30-day Bazaar history using SkyAH best-order snapshots and Snipeline hourly averages as a fallback.
-- Buy Order and Sell Offer signals to help identify shards for patient limit orders.
+- Buy Order and Sell Offer signals to help identify shards for patient limit orders; opportunity scores use available provider history without an arbitrary four-observation threshold.
 - Search, sorting, activity and price filters, and a persistent browser-local watchlist.
-- Per-shard market details, price history chart, and flip calculator.
+- Simple per-shard price history and flip calculator.
 - Consistent dark interface with compact shard cards on narrow screens.
 
 ## Project structure
@@ -61,4 +61,4 @@ See [Data sources and interpretation](docs/DATA-SOURCES.md).
 ## Disclaimer
 Shard Scout is an independent community project and is not affiliated with Hypixel. Market data can be delayed, incomplete, or change before an order fills. Verify prices in-game before making decisions.
 
-**Older-version warning:** Shard Scout v0.7.2 and earlier predate the current Hypixel API policy-alignment updates. Those versions may poll the public Bazaar API more frequently than current caching guidance recommends. Users of older versions should update to v0.8.0 or later. See the [Hypixel API policies](https://developer.hypixel.net/policies/).
+**Older-version warning:** Shard Scout v0.7.2 and earlier predate the current Hypixel API policy-alignment updates. Those versions may poll the public Bazaar API more frequently than current caching guidance recommends. Users of older versions should update to v0.8.1 or later. See the [Hypixel API policies](https://developer.hypixel.net/policies/).
