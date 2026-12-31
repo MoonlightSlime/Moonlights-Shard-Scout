@@ -5,6 +5,8 @@
 ### Changed
 - Show progress and queued states while Snipeline history loads.
 - Simplify the market table and shard details, use InstaSell Price wording, and show missing order prices as zero.
+- Use the presence of historical Sell Instantly data from SkyAH or Snipeline instead of requiring four observations before showing opportunity scores.
+- Correct the opportunity-score gap bonus so a wider positive gap can contribute the final 10 points, allowing the score to reach 100.
 
 
 ## [0.8.0] - 2026-12-31 — SkyAH history with Snipeline fallback
