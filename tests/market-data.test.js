@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import {
   getHighestBuyOrder,
   getLowestSellOffer,
-  hasMinimumSamples,
   hasOpportunityScoreHistory,
   calculateOpportunityScore,
   isShardProduct,
@@ -70,18 +69,13 @@ test("time-weighted average safely handles empty and single-point histories", ()
 });
 
 
-test("historical comparisons require the configured minimum sample count", () => {
-  assert.equal(hasMinimumSamples(Array(3).fill({ t: 1, p: 1 }), 4), false);
-  assert.equal(hasMinimumSamples(Array(4).fill({ t: 1, p: 1 }), 4), true);
-  assert.equal(hasMinimumSamples(null, 4), false);
-});
-
-
 test("opportunity score history accepts any valid provider history and a current Buy Order", () => {
   assert.equal(hasOpportunityScoreHistory([{ t: 1, p: 1 }], 10), true);
   assert.equal(hasOpportunityScoreHistory([], 10), false);
   assert.equal(hasOpportunityScoreHistory([{ t: 1, p: 1 }], 0), false);
   assert.equal(hasOpportunityScoreHistory(null, 10), false);
+  assert.equal(hasOpportunityScoreHistory([{ t: 1, p: 0 }], 10), false);
+  assert.equal(hasOpportunityScoreHistory([{ t: 1, p: 1 }], 0), false);
 });
 
 test("opportunity score can reach 100 when discount, liquidity, and order gap are all strong", () => {
@@ -116,6 +110,7 @@ test("SkyAH parser rejects malformed or empty snapshots", () => {
   assert.throws(() => parseSkyahBazaar({ updated: 1_800_000_000, products: [] }), /did not contain Bazaar products/);
   assert.throws(() => parseSkyahBazaar({ updated: 1_800_000_000, products: { SHARD_TEST: {} } }), /valid Bazaar product prices/);
   assert.throws(() => parseSkyahBazaar({ updated: 1_800_000_000, products: { SHARD_TEST: [] } }), /valid Bazaar product prices/);
+  assert.throws(() => parseSkyahBazaar({ updated: 1_900_000_000, products: { SHARD_TEST: { buy: 1 } } }, 1_800_000_000_000), /valid update timestamp/);
 });
 
 test("Snipeline Bazaar history parses hourly Buy Instantly and Sell Instantly averages", () => {
