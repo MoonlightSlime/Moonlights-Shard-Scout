@@ -144,7 +144,7 @@ $("historyCount").textContent=products.filter(p=>{let h=histStats(p.id);
 return h.buySamples.length>=MIN_HISTORY_POINTS&&h.sellSamples.length>=MIN_HISTORY_POINTS}).length;
 $("shown").textContent=a.length+" shown";
 const progress=$("historyProgress");
-if(progress){progress.textContent=historyBusy?"History "+historyQueueProgress.completed+"/"+historyQueueProgress.total+(historyQueueProgress.current?" · "+historyQueueProgress.current:""):"History loaded";}
+if(progress){progress.textContent=historyBusy?"History "+historyQueueProgress.completed+"/"+historyQueueProgress.total+(historyQueueProgress.current?" · "+historyQueueProgress.current:""):lastHistoryRefreshAt?"History up to date":"History waiting";}
 
 if(selected&&!a.some(p=>p.id===selected)){selected="";
 $("detail").innerHTML='<div class="empty">The selected shard is hidden by the current filters.</div>'}if(!a.length){$("rows").innerHTML='<tr><td colspan="5" class="empty">No shards match these filters. Try clearing a filter or changing your search.</td></tr>';
@@ -152,7 +152,7 @@ return}
 $("rows").innerHTML=a.map(p=>{let e=evaluate(p),h=e.history;
 let below=e.discount===null?"—":(e.discount*100).toFixed(1)+"%",sell=sellAdvice(p,h),sellCell=sell.premium===null?"—":'<span class="sell-signal sell-'+sell.kind+'">'+esc(sell.label)+' · '+(sell.premium>=0?"+":"")+(sell.premium*100).toFixed(1)+"%</span>";
 let score=e.score===null?'<span class="no-score">'+esc(scoreStatus(p.id,h))+'</span>':'<span class="score">'+e.score+'</span>';
-return '<tr data-id="'+esc(p.id)+'" tabindex="0" aria-label="Inspect '+esc(p.name)+'" class="'+(p.id===selected?"selected":"")+'"><td data-label="Shard"><button class="star '+(favorites.has(p.id)?"active":"")+'" data-star="'+esc(p.id)+'" title="Toggle watchlist" aria-label="'+(favorites.has(p.id)?"Remove ":"Add ")+esc(p.name)+(favorites.has(p.id)?" from":" to")+' watchlist">'+(favorites.has(p.id)?"★":"☆")+'</button><span class="item-name">'+esc(p.name)+'</span><div class="item-id">'+esc(p.id)+'</div></td><td data-label="Score">'+score+'</td><td data-label="InstaSell Price">'+money(p.buyOrder)+'</td><td data-label="Lowest Sell Offer">'+money(p.sellOffer)+'</td><td data-label="Weekly Volume">'+compact(p.weekly)+'</tr>'}).join("");
+return '<tr data-id="'+esc(p.id)+'" tabindex="0" aria-label="Inspect '+esc(p.name)+'" class="'+(p.id===selected?"selected":"")+'"><td data-label="Shard"><button class="star '+(favorites.has(p.id)?"active":"")+'" data-star="'+esc(p.id)+'" title="Toggle watchlist" aria-label="'+(favorites.has(p.id)?"Remove ":"Add ")+esc(p.name)+(favorites.has(p.id)?" from":" to")+' watchlist">'+(favorites.has(p.id)?"★":"☆")+'</button><span class="item-name">'+esc(p.name)+'</span><div class="item-id">'+esc(p.id)+'</div></td><td data-label="Score">'+score+'</td><td data-label="InstaSell Price">'+money(p.buyOrder)+'</td><td data-label="Lowest Sell Offer">'+money(p.sellOffer)+'</td><td data-label="Weekly Volume">'+compact(p.weekly)+'</td></tr>'}).join("");
 
 $("rows").querySelectorAll("tr[data-id]").forEach(tr=>{tr.addEventListener("click",ev=>{if(ev.target.closest("[data-star]"))return;
 select(tr.dataset.id)});
@@ -213,7 +213,7 @@ x.fillStyle=token("--chart-label","#9fb0c7");
 x.font="12px "+font;
 x.fillText(money(hi),pad,17);
 x.fillText(money(lo),pad,h-7)}
-function renderNoData(message="Loading shard market…"){ $("rows").innerHTML='<tr><td colspan="9" class="empty">'+esc(message)+'</td></tr>'}
+function renderNoData(message="Loading shard market…"){ $("rows").innerHTML='<tr><td colspan="5" class="empty">'+esc(message)+'</td></tr>'}
 async function refresh(){if(busy||document.visibilityState==="hidden")return;
 if(lastBazaarRequestAt&&Date.now()<nextBazaarRequestAt){let seconds=Math.ceil((nextBazaarRequestAt-Date.now())/1000);
 setStatus("Using cached Bazaar data · next automatic update in "+seconds+"s","ok");
