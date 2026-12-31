@@ -10,6 +10,7 @@ import {
   recentHistoryWindow,
   parseSkyahBazaar,
   parseSnipelineBazaar,
+  mergeSnipelineHistory,
   timeWeightedAverage
 } from "../js/market-data.js";
 
@@ -134,6 +135,26 @@ test("Snipeline Bazaar history parses hourly Buy Instantly and Sell Instantly av
     { t: Date.parse("2026-12-30T10:00:00Z"), p: 100 },
     { t: Date.parse("2026-12-30T11:00:00Z"), p: 105 }
   ]);
+});
+
+test("Snipeline refreshes preserve older and complementary cached observations", () => {
+  const now = Date.parse("2026-12-30T12:00:00Z");
+  const hour = 60 * 60 * 1000;
+  const existing = [
+    [now - 3 * hour, 100, 90],
+    [now - 2 * hour, 110, null]
+  ];
+  const incoming = [
+    [now - 3 * hour, null, 95],
+    [now - hour, 120, 105]
+  ];
+
+  assert.deepEqual(mergeSnipelineHistory(existing, incoming, now), [
+    [now - 3 * hour, 100, 95],
+    [now - 2 * hour, 110, null],
+    [now - hour, 120, 105]
+  ]);
+  assert.deepEqual(mergeSnipelineHistory(existing, [], now), existing);
 });
 
 test("Snipeline parser rejects malformed nonempty history", () => {
