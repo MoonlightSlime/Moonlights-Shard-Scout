@@ -60,10 +60,6 @@ export function timeWeightedAverage(samples, now = Date.now(), windowMs = DEFAUL
 }
 
 
-export function hasMinimumSamples(samples, minimum = 4) {
-  return Array.isArray(samples) && Number.isInteger(minimum) && minimum > 0 && samples.length >= minimum;
-}
-
 export function hasOpportunityScoreHistory(sellInstantSamples, currentBuyOrder) {
   return Array.isArray(sellInstantSamples) &&
     sellInstantSamples.some((sample) =>
