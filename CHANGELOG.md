@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+- Show progress and queued states while Snipeline history loads.
+- Simplify the market table and shard details, use InstaSell Price wording, and show missing order prices as zero.
+
+
 ## [0.8.0] - 2026-12-31 — SkyAH history with Snipeline fallback
 
 ### Changed
