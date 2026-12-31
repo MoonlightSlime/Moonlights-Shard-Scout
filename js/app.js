@@ -26,7 +26,7 @@ function priceRange(samples){let low=Infinity,high=-Infinity;
 for(const sample of samples){if(sample.p<low)low=sample.p;
 if(sample.p>high)high=sample.p}return samples.length?{low,high}:{low:null,high:null}}
 function histStats(id){
-let byTime=new Map(),cachedSnipeline=snipelineHistory[id]?.points,snipeline=Array.isArray(cachedSnipeline)?cachedSnipeline:[],cachedSkyah=skyahHistory[id],skyah=Array.isArray(cachedSkyah)?cachedSkyah:[];
+let byTime=new Map(),cachedSnipeline=snipelineHistory[id]?.points,snipeline=Array.isArray(cachedSnipeline)?cachedSnipeline:[],cachedSkyah=skyahHistory[id],skyah=Array.isArray(cachedSkyah)?cachedSkyah.filter(point=>Array.isArray(point)&&point[0]>=Date.now()-SKYAH_HISTORY_WINDOW_MS&&point[0]<=Date.now()):[];
 for(const point of snipeline){if(!Array.isArray(point)||point.length<3)continue;byTime.set(point[0],{t:point[0],buy:point[1],sell:point[2]})}
 for(const point of skyah){if(!Array.isArray(point)||point.length<3)continue;let existing=byTime.get(point[0])||{t:point[0],buy:null,sell:null};byTime.set(point[0],{t:point[0],buy:Number.isFinite(point[1])&&point[1]>0?point[1]:existing.buy,sell:Number.isFinite(point[2])&&point[2]>0?point[2]:existing.sell})}
 let cutoff=Date.now()-HISTORY_WINDOW_MS,rows=[...byTime.values()].filter(point=>Number.isFinite(point.t)&&point.t>=cutoff&&point.t<=Date.now()).sort((a,b)=>a.t-b.t),buySamples=rows.filter(point=>Number.isFinite(point.sell)&&point.sell>0).map(point=>({t:point.t,p:point.sell})),sellSamples=rows.filter(point=>Number.isFinite(point.buy)&&point.buy>0).map(point=>({t:point.t,p:point.buy})),buyRange=priceRange(buySamples),sellRange=priceRange(sellSamples),hasSkyah=skyah.some(point=>Array.isArray(point)&&(Number.isFinite(point[1])||Number.isFinite(point[2]))),hasSnipeline=snipeline.length>0;
@@ -83,7 +83,7 @@ changed=true}}
 if(changed)save(HISTORY_KEY,skyahHistory);
 return snapshot}
 function historySamplesAvailable(id){
-let skyah=skyahHistory[id]||[],snipeline=snipelineHistory[id]?.points||[];
+let skyah=Array.isArray(skyahHistory[id])?skyahHistory[id].filter(point=>Array.isArray(point)&&point[0]>=Date.now()-SKYAH_HISTORY_WINDOW_MS&&point[0]<=Date.now()):[],snipeline=Array.isArray(snipelineHistory[id]?.points)?snipelineHistory[id].points:[];
 return skyah.length>0||snipeline.length>0}
 async function loadExternalHistory(force=false){if(historyBusy)return;
 if(force&&lastHistoryRefreshAt&&Date.now()-lastHistoryRefreshAt<5*60000)return;
