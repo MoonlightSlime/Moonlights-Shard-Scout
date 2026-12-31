@@ -33,7 +33,7 @@
 - Developer documentation: `https://snipeline.net/developers`
 - Bazaar endpoint pattern: `https://snipeline.net/api/v1/bazaar/{product}?range=month`
 - Returns hourly averages for Buy Instantly (`insta_buy`) and Sell Instantly (`insta_sell`), oldest first, over the requested range.
-- The API permits browser requests from any origin, is free without a key, and has a limit of 100 requests per minute per IP. Shard Scout spaces requests at approximately one per 750 ms and refreshes cached history at most hourly.
+- The API permits browser requests from any origin, is free without a key, and has a limit of 100 requests per minute per IP. Shard Scout spaces requests at approximately one per second and refreshes cached history at most hourly.
 - Snipeline requires a visible link to `https://snipeline.net` wherever its data is displayed. The app provides this attribution in its footer.
 - Snipeline hourly averages are not exact historical best-order quotes. They are used as a fallback trend baseline when local SkyAH snapshots are unavailable or sparse.
 
