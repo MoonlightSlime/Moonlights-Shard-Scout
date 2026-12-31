@@ -5,7 +5,7 @@ comparing recent 30-day price trends, and estimating potential profit.
 
 **Live site:** https://moonlightslime.github.io/Moonlights-Shard-Scout/
 
-**Current version:** v0.7.3
+**Current version:** v0.8.0
 
 ## Features
 - Live Hypixel Bazaar prices for eligible shard products.
@@ -61,4 +61,4 @@ See [Data sources and interpretation](docs/DATA-SOURCES.md).
 ## Disclaimer
 Shard Scout is an independent community project and is not affiliated with Hypixel. Market data can be delayed, incomplete, or change before an order fills. Verify prices in-game before making decisions.
 
-**Older-version warning:** Shard Scout v0.7.2 and earlier predate the current Hypixel API policy-alignment updates. Those versions may poll the public Bazaar API more frequently than current caching guidance recommends. Users of older versions should update to v0.7.3 or later. See the [Hypixel API policies](https://developer.hypixel.net/policies/).
+**Older-version warning:** Shard Scout v0.7.2 and earlier predate the current Hypixel API policy-alignment updates. Those versions may poll the public Bazaar API more frequently than current caching guidance recommends. Users of older versions should update to v0.8.0 or later. See the [Hypixel API policies](https://developer.hypixel.net/policies/).
