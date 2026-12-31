@@ -134,6 +134,6 @@ export function parseSnipelineBazaar(data, now = Date.now(), windowMs = DEFAULT_
       .map(([t, p]) => ({ t, p: p })),
     sellInstantSamples: recent
       .filter((point) => Number.isFinite(point[2]) && point[2] > 0)
-      .map(([t, p]) => ({ t, p: p }))
+      .map(([t, , p]) => ({ t, p }))
   };
 }
