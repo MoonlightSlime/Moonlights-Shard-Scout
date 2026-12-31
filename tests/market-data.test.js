@@ -94,7 +94,7 @@ test("SkyAH Bazaar snapshots preserve instant-buy and instant-sell sides", () =>
       SHARD_TEST: { buy: 125, sell: 100 },
       SHARD_EMPTY: { buy: null, sell: null }
     }
-  });
+  }, 1_800_000_000_000);
   assert.equal(result.updated, 1_800_000_000_000);
   assert.deepEqual(result.products[0], {
     id: "SHARD_TEST",
@@ -106,10 +106,10 @@ test("SkyAH Bazaar snapshots preserve instant-buy and instant-sell sides", () =>
 });
 
 test("SkyAH parser rejects malformed or empty snapshots", () => {
-  assert.throws(() => parseSkyahBazaar({ products: {} }), /valid update timestamp/);
-  assert.throws(() => parseSkyahBazaar({ updated: 1_800_000_000, products: [] }), /did not contain Bazaar products/);
-  assert.throws(() => parseSkyahBazaar({ updated: 1_800_000_000, products: { SHARD_TEST: {} } }), /valid Bazaar product prices/);
-  assert.throws(() => parseSkyahBazaar({ updated: 1_800_000_000, products: { SHARD_TEST: [] } }), /valid Bazaar product prices/);
+  assert.throws(() => parseSkyahBazaar({ products: {} }, 1_800_000_000_000), /valid update timestamp/);
+  assert.throws(() => parseSkyahBazaar({ updated: 1_800_000_000, products: [] }, 1_800_000_000_000), /did not contain Bazaar products/);
+  assert.throws(() => parseSkyahBazaar({ updated: 1_800_000_000, products: { SHARD_TEST: {} } }, 1_800_000_000_000), /valid Bazaar product prices/);
+  assert.throws(() => parseSkyahBazaar({ updated: 1_800_000_000, products: { SHARD_TEST: [] } }, 1_800_000_000_000), /valid Bazaar product prices/);
   assert.throws(() => parseSkyahBazaar({ updated: 1_900_000_000, products: { SHARD_TEST: { buy: 1 } } }, 1_800_000_000_000), /valid update timestamp/);
 });
 
