@@ -101,8 +101,7 @@ The previous stylesheet mixed decorative gradients, varied panel treatments, and
 - CSS now uses shared tokens and one responsive rule set rather than late appended overrides.
 - Market-data parsing and order-book helpers remain separate from DOM rendering.
 - SkyAH snapshot requests have a 12-second timeout and are made no more often than every 15 minutes.
-- Snipeline product-history requests are spaced one second apart, have a 12-second timeout, and are cached for one hour. Retry-After is honored when supplied; 404s are not retried during the current page session.
-- Successful empty Skytrack histories remain cached until the next five-minute refresh.
+- Snipeline product-history requests are spaced two seconds apart per app instance, have a 12-second timeout, and are cached for one hour. The API limit is per IP, so multiple tabs or devices sharing one public IP can add to the combined request rate. Retry-After is honored when supplied; 404s are not retried during the current page session.
 - Hidden tabs stop scheduled polling; visibility restoration is throttled by the normal request intervals.
 - Hypixel requests have a 12-second timeout and a minimum 60-second interval, extended by a longer readable server cache directive.
 - The project remains dependency-free and does not require a build step.
@@ -126,10 +125,10 @@ New regression tests cover SkyAH snapshot parsing, Snipeline hourly-series parsi
 3. Compare SkyAH best-order snapshot values and Snipeline hourly averages against their documented meanings; do not treat the Snipeline averages as exact historical top-of-book quotes.
 4. Compare several current Highest Buy Order and Lowest Sell Offer values with in-game Bazaar order listings.
 5. Test the first-load failure, stale-price warning, Snipeline 404, malformed provider payloads, rate-limit Retry-After handling, and temporary network-failure states.
-5. Check desktop, tablet, narrow mobile, and very narrow mobile widths.
-6. Navigate the market, watchlist, filters, details, and calculator with keyboard only; check the page with a screen reader.
-7. Verify the 1.25% default tax against the player's current Bazaar Flipper level and any applicable event effects.
-8. Review score ranking against real fill behavior over time. A score is a sorting heuristic, not a profitability or fill-probability model.
+6. Check desktop, tablet, narrow mobile, and very narrow mobile widths.
+7. Navigate the market, watchlist, filters, details, and calculator with keyboard only; check the page with a screen reader.
+8. Verify the 1.25% default tax against the player's current Bazaar Flipper level and any applicable event effects.
+9. Review score ranking against real fill behavior over time. A score is a sorting heuristic, not a profitability or fill-probability model.
 
 ## Audit conclusion
 
