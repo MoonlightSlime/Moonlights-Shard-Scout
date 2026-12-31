@@ -42,14 +42,14 @@ Historical snapshots and Snipeline responses are now also stored locally, so a q
 ## Core behavior reviewed
 
 - Highest Buy Order is the highest valid positive price in Hypixel `sell_summary`.
-- Lowest Sell Offer is the lowest valid positive price in Hypixel `buy_summary`.
+- InstaSell is the lowest valid positive price in Hypixel `buy_summary`.
 - SkyAH `buy` means cheapest Sell Offer / Buy Instantly; `sell` means highest Buy Order / Sell Instantly.
 - Snipeline `insta_buy` and `insta_sell` represent hourly averages for those same sides.
 - SkyAH observations are sampled locally every 15 minutes while the page is active and retained for up to three days.
 - Snipeline monthly history is cached locally for one hour. Its requests are sequential and spaced two seconds apart per app instance.
 - Both sources are normalized to the same sides and combined by timestamp. Exact timestamp collisions prefer valid SkyAH values; Snipeline supplies the longer hourly baseline and observations between local SkyAH snapshots.
 - Historical calculations use the latest 30 days. The time-weighted average holds each observation until the next observation; it does not fabricate data before the first observation.
-- At least one valid historical Sell Instantly observation from SkyAH or Snipeline plus a valid current Highest Buy Order is required for the opportunity score. The Sell Offer comparison independently requires at least one historical Buy Instantly observation and a valid current Lowest Sell Offer. Live Hypixel order-book prices do not count as historical observations.
+- At least one valid historical Sell Instantly observation from SkyAH or Snipeline plus a valid current Highest Buy Order is required for the opportunity score. The Sell Offer comparison independently requires at least one historical Buy Instantly observation and a valid current InstaSell. Live Hypixel order-book prices do not count as historical observations.
 - The weekly volume estimate uses the higher of Hypixel's Buy Order and Sell Offer moving-week totals rather than adding both sides.
 - The calculator is read-only and never places orders. It subtracts the entered sale tax from sell proceeds only.
 
@@ -78,7 +78,7 @@ The latest source changes include tests for both provider parsers and malformed/
 3. **Request limits:** the two-second interval is per app instance, not a shared IP-wide limiter. Multiple tabs or devices using the same public IP can increase the combined rate; watch for HTTP 429 and verify the retry delay.
 4. **Initial loading time:** Snipeline history is requested one product at a time. The first history load can take several minutes depending on the number of Bazaar shards and provider response times.
 5. **Local history:** SkyAH's three-day history exists only in that browser's local storage and accumulates only while the page is open. Clearing site data or switching devices resets it.
-6. Compare several live Highest Buy Order and Lowest Sell Offer values with in-game Bazaar listings.
+6. Compare several live Highest Buy Order and InstaSell values with in-game Bazaar listings.
 7. Exercise HTTP 404, 429 with both forms of `Retry-After`, 500, timeout, malformed JSON, empty provider data, and storage quota failures.
 8. Check desktop, tablet, narrow mobile, keyboard-only navigation, and screen-reader announcements.
 9. Verify the default 1.25% Bazaar tax against current in-game rules and the user's applicable reductions.
