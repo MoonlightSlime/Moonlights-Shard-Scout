@@ -65,7 +65,7 @@ for(let item of arr)if(item&&item.id&&item.name)names[item.id]=item.name}catch(e
 function build(data){if(!data||!data.products||typeof data.products!=="object"||Array.isArray(data.products))throw Error("Hypixel response did not contain Bazaar products");let out=[];
 for(let [id,p] of Object.entries(data.products||{})){if(!p||typeof p!=="object"||!wanted(id))continue;
 let buyEntry=highestBuyOrder(p),sellEntry=lowestSellOffer(p),buyOrder=buyEntry?num(buyEntry.pricePerUnit):0,sellOffer=sellEntry?num(sellEntry.pricePerUnit):0,q=p.quick_status||{};
-out.push({id,name:names[id]||fallbackName(id),buyOrder,sellOffer,gap:buyOrder>0&&sellOffer>0?sellOffer-buyOrder:null,weekly:activity(p),buyVolume:num(q.buyVolume),sellVolume:num(q.sellVolume),buyOrders:num(q.buyOrders),sellOrders:num(q.sellOrders)})}return out}
+out.push({id,name:names[id]||fallbackName(id),buyOrder,sellOffer,gap:buyOrder>0&&sellOffer>0?sellOffer-buyOrder:null,weekly:activity(p)})}return out}
 function recordSkyahSnapshot(data){
 let snapshot=parseSkyahBazaar(data),cutoff=Date.now()-SKYAH_HISTORY_WINDOW_MS,changed=false;
 for(const product of snapshot.products){if(!wanted(product.id)||(product.buy===null&&product.sell===null))continue;
