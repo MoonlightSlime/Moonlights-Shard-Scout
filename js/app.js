@@ -5,7 +5,7 @@ import { getHighestBuyOrder, getLowestSellOffer, hasMinimumSamples, hasOpportuni
 const BAZAAR="https://api.hypixel.net/v2/skyblock/bazaar",ITEMS="https://api.hypixel.net/v2/resources/skyblock/items",SKYAH_BAZAAR="https://api.skyah.net/v1/bazaar.json",SNIPLINE_BAZAAR="https://snipeline.net/api/v1/bazaar/",FKEY="shardScoutWatchlist_v1",HISTORY_KEY="shardScoutSkyahHistory_v1",SNIPLINE_HISTORY_KEY="shardScoutSnipelineHistory_v1",MIN_HISTORY_POINTS=4,HISTORY_WINDOW_MS=30*24*60*60*1000,SKYAH_SAMPLE_INTERVAL_MS=15*60*1000,SKYAH_HISTORY_WINDOW_MS=3*24*60*60*1000,SNIPLINE_REFRESH_MS=60*60*1000,BAZAAR_MIN_INTERVAL_MS=60*1000;
 
 const $=id=>document.getElementById(id);
-let products=[],names={},skyahHistory=load(HISTORY_KEY,{}),snipelineHistory=load(SNIPLINE_HISTORY_KEY,{}),historyLoaded=new Set(),historyUnavailable=new Set(),historyStatus={},historyRetryAfter={},favorites=new Set(loadStringArray(FKEY)),selected="",busy=false,watchOnly=false,historyBusy=false,storageWarning=false,lastSuccessfulRefresh=0,lastBazaarRequestAt=0,nextBazaarRequestAt=0,lastHistoryRefreshAt=0,lastSkyahRequestAt=0,nextSnipelineRequestAt=0;
+let products=[],names={},skyahHistory=load(HISTORY_KEY,{}),snipelineHistory=load(SNIPLINE_HISTORY_KEY,{}),historyUnavailable=new Set(),historyStatus={},historyRetryAfter={},favorites=new Set(loadStringArray(FKEY)),selected="",busy=false,watchOnly=false,historyBusy=false,storageWarning=false,lastSuccessfulRefresh=0,lastBazaarRequestAt=0,nextBazaarRequestAt=0,lastHistoryRefreshAt=0,lastSkyahRequestAt=0,nextSnipelineRequestAt=0;
 
 function load(k,f){try{let raw=localStorage.getItem(k);
 return raw===null?f:JSON.parse(raw)??f}catch{return f}}if(!skyahHistory||typeof skyahHistory!=="object"||Array.isArray(skyahHistory))skyahHistory={};if(!snipelineHistory||typeof snipelineHistory!=="object"||Array.isArray(snipelineHistory))snipelineHistory={};function loadStringArray(k){let v=load(k,[]);
@@ -58,7 +58,7 @@ let score=Math.min(100,Math.max(0,Math.round(price+liquidity+spread)));
 return{score,discount,history:h}}
 async function getJson(url,expectSuccess=true){let controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
 try{let r=await fetch(url,{signal:controller.signal});
-if(!r.ok){let error=Error("HTTP "+r.status);error.status=r.status;throw error;}
+if(!r.ok){let error=Error("HTTP "+r.status);error.status=r.status;let retryAfter=Number(r.headers.get("Retry-After"));if(Number.isFinite(retryAfter)&&retryAfter>0)error.retryAfter=retryAfter*1000;throw error;}
 if(url===BAZAAR){let cacheControl=r.headers.get("Cache-Control")||"",match=cacheControl.match(/(?:^|,)\s*max-age=(\d+)/i),serverMaxAge=match?Number(match[1])*1000:0;
 nextBazaarRequestAt=Date.now()+Math.max(BAZAAR_MIN_INTERVAL_MS,Number.isFinite(serverMaxAge)?serverMaxAge:0)}
 let j=await r.json();
@@ -104,7 +104,7 @@ try{
 let data=await getJson(SNIPLINE_BAZAAR+encodeURIComponent(p.id)+"?range=month",false),history=parseSnipelineBazaar(data,Date.now(),HISTORY_WINDOW_MS);
 snipelineHistory[p.id]={fetchedAt:Date.now(),points:history.points};
 save(SNIPLINE_HISTORY_KEY,snipelineHistory);
-historyLoaded.add(p.id);historyStatus[p.id]="loaded";delete historyRetryAfter[p.id];
+historyStatus[p.id]="loaded";delete historyRetryAfter[p.id];
 }catch(e){
 if(e.status===404){historyUnavailable.add(p.id);historyStatus[p.id]=historySamplesAvailable(p.id)?"loaded":"unavailable";delete historyRetryAfter[p.id]}
 else{historyStatus[p.id]=historySamplesAvailable(p.id)?"loaded":"error";historyRetryAfter[p.id]=Date.now()+Math.max(60000,num(e.retryAfter,300000));console.warn("Snipeline history lookup failed for "+p.id,e)}}
