@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#080d16">
-    <meta name="description" content="Find Hypixel SkyBlock shards for patient Buy Orders and Sell Offers using the highest posted Buy Order and lowest posted Sell Offer.">
+    <meta name="description" content="Find Hypixel SkyBlock shards for patient Buy Orders and Sell Offers using the Highest Buy Order and InstaSell prices.">
     <title>Shard Scout — Hypixel SkyBlock Bazaar</title>
     <link rel="stylesheet" href="css/styles.css">
   </head>
@@ -55,7 +55,7 @@
           <label for="sort">Sort by</label>
           <select class="control" id="sort">
             <option value="score">Best opportunity score</option>
-            <option value="buyOrder">Lowest InstaSell Price</option>
+            <option value="buyOrder">Lowest Buy Order</option>
             <option value="discount">Most below the 30-day Sell Instantly average</option>
             <option value="sell">Lowest Sell Offer vs. average</option>
             <option value="low">Lowest 30-day Sell Instantly price</option>
@@ -72,7 +72,7 @@
           <input class="control" id="quantity" type="number" min="1" step="1" value="64">
         </div>
         <div class="field">
-          <label for="maxBuyOrder">Maximum InstaSell Price</label>
+          <label for="maxBuyOrder">Maximum Buy Order</label>
           <input class="control" id="maxBuyOrder" type="number" min="0" step="any" placeholder="No limit">
         </div>
         <label class="toggle">
