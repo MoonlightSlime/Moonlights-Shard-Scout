@@ -560,23 +560,6 @@ tbody tr:last-child td {
   color: var(--text-muted);
 }
 
-.kv {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  margin: 6px 0;
-  font-size: var(--text-xs);
-}
-
-.kv span:first-child {
-  color: var(--text-muted);
-}
-
-.kv b {
-  font-weight: var(--weight-semibold);
-  text-align: right;
-}
-
 .calcgrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
