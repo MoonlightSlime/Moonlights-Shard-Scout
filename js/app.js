@@ -135,13 +135,10 @@ if(mode==="spread")return(y.gap??-Infinity)-(x.gap??-Infinity);
 return 0});
 return a}
 function scoreStatus(id,h){if(historyStatus[id]==="queued")return "Queued for history";if(historyStatus[id]==="loading")return "Loading history";if(historyStatus[id]==="error")return "History fetch failed · retrying";if(historyStatus[id]==="unavailable")return "No historical data available";if(h.buySamples.length<MIN_HISTORY_POINTS)return "Insufficient Sell Instantly history ("+h.buySamples.length+"/"+MIN_HISTORY_POINTS+")";return "No InstaSell orders · price is 0"}
-function render(){let a=filtered(),qty=Math.max(1,Math.floor(num($("quantity").value,1)));
+function render(){let a=filtered();
 $("count").textContent=products.length.toLocaleString();
-$("cheapest").textContent=products.filter(p=>p.buyOrder>0).length?money(Math.min(...products.filter(p=>p.buyOrder>0).map(p=>p.buyOrder))):"—";
 let scores=products.map(p=>evaluate(p).score).filter(x=>x!==null);
 $("topScore").textContent=scores.length?Math.max(...scores)+"/100":"—";
-$("historyCount").textContent=products.filter(p=>{let h=histStats(p.id);
-return h.buySamples.length>=MIN_HISTORY_POINTS&&h.sellSamples.length>=MIN_HISTORY_POINTS}).length;
 $("shown").textContent=a.length+" shown";
 const progress=$("historyProgress");
 if(progress){progress.textContent=historyBusy?"History "+historyQueueProgress.completed+"/"+historyQueueProgress.total+(historyQueueProgress.current?" · "+historyQueueProgress.current:""):lastHistoryRefreshAt?"History up to date":"History waiting";}
