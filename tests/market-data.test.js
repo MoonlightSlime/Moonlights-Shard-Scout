@@ -70,13 +70,22 @@ test("time-weighted average safely handles empty and single-point histories", ()
 });
 
 
-test("sell score rewards only positive premiums over the historical average", () => {
-  assert.equal(calculateSellScore(-0.1), 0);
-  assert.equal(calculateSellScore(0), 0);
-  assert.equal(calculateSellScore(0.1), 50);
-  assert.equal(calculateSellScore(0.2), 100);
-  assert.equal(calculateSellScore(0.5), 100);
-  assert.equal(calculateSellScore(null), null);
+test("sell score uses the shard's historical percentile rather than a fixed premium", () => {
+  const history = [100, 110, 120, 130, 140, 150, 160, 170, 180, 190];
+  assert.equal(calculateSellScore(100, history), 0);
+  assert.equal(calculateSellScore(145, history), 0);
+  assert.equal(calculateSellScore(190, history), 100);
+  assert.equal(calculateSellScore(200, history), 100);
+  assert.equal(calculateSellScore(120, [100, 110, 120]), null);
+  assert.equal(calculateSellScore(0, history), null);
+});
+
+test("buy score balances historical price position, after-tax margin, and liquidity", () => {
+  const history = [100, 110, 120, 130, 140, 150, 160, 170, 180, 190];
+  assert.equal(calculateOpportunityScore(100, 10000, 150, history), 100);
+  assert.equal(calculateOpportunityScore(150, 10000, 150, history), 20);
+  assert.equal(calculateOpportunityScore(100, 0, 0, history), 50);
+  assert.equal(calculateOpportunityScore(100, 1000, 150, [100, 110, 120]), null);
 });
 
 test("opportunity score history accepts any valid provider history and a current Buy Order", () => {
