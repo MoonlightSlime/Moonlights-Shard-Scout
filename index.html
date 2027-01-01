@@ -54,13 +54,9 @@
         <div class="field">
           <label for="sort">Sort by</label>
           <select class="control" id="sort">
-            <option value="score">Best opportunity score</option>
+            <option value="score">Best score</option>
             <option value="buyOrder">Lowest Buy Order</option>
-            <option value="discount">Most below the 30-day Sell Instantly average</option>
-            <option value="sell">InstaSell vs. average</option>
-            <option value="low">Lowest 30-day Sell Instantly price</option>
-            <option value="volume">Most weekly Bazaar volume</option>
-            <option value="spread">Largest price gap</option>
+            <option value="sellScore">Best time to sell</option>
           </select>
         </div>
         <div class="field">
@@ -93,7 +89,8 @@
               <thead>
                 <tr>
                   <th>Shard</th>
-                  <th>Score</th>
+                  <th>Best score</th>
+                  <th>Sell score</th>
                   <th>Highest Buy Order</th>
                   <th>InstaSell</th>
                   <th>Weekly Volume</th>
@@ -101,12 +98,12 @@
               </thead>
               <tbody id="rows">
                 <tr>
-                  <td colspan="5" class="empty">Loading shard market…</td>
+                  <td colspan="6" class="empty">Loading shard market…</td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <p class="market-hint tiny muted">Highest Buy Order is the best current Buy Order. InstaSell is the cheapest current Sell Offer. Select a shard for its calculator and history.</p>
+          <p class="market-hint tiny muted">Best score finds Buy Order opportunities. Sell score highlights shards whose current InstaSell is above its 30-day average; 100 means at least 20% above average.</p>
         </div>
 
         <aside class="panel detail" id="detail">
@@ -117,7 +114,7 @@
       <section class="panel help">
         <div class="panel-title"><h2>Quick guide</h2></div>
         <details><summary>Which prices should I use?</summary><p><b>Highest Buy Order</b> is the best current Buy Order. <b>InstaSell</b> is the cheapest current Sell Offer. These are patient order targets, not guaranteed instant-trade prices.</p></details>
-        <details><summary>What does the score mean?</summary><p>The score compares Highest Buy Order with its recent historical average, weekly Bazaar activity, and the gap to InstaSell. It is a sorting aid, not a profit guarantee.</p></details>
+        <details><summary>What do the scores mean?</summary><p>Best score compares Highest Buy Order with its recent historical average, weekly Bazaar activity, and the gap to InstaSell. Sell score compares the current InstaSell with its 30-day average: prices at or below average score 0, while a price 20% or more above average scores 100. Both are sorting aids, not profit guarantees.</p></details>
       </section>
     </main>
 
