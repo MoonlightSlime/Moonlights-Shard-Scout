@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 import {
   getHighestBuyOrder,
   getLowestSellOffer,
-  hasMinimumSamples,
   hasOpportunityScoreHistory,
   calculateOpportunityScore,
+  calculateSellScore,
   isShardProduct,
   recentHistoryWindow,
   parseSkyahBazaar,
   parseSnipelineBazaar,
+  mergeSnipelineHistory,
   timeWeightedAverage
 } from "../js/market-data.js";
 
@@ -69,18 +70,22 @@ test("time-weighted average safely handles empty and single-point histories", ()
 });
 
 
-test("historical comparisons require the configured minimum sample count", () => {
-  assert.equal(hasMinimumSamples(Array(3).fill({ t: 1, p: 1 }), 4), false);
-  assert.equal(hasMinimumSamples(Array(4).fill({ t: 1, p: 1 }), 4), true);
-  assert.equal(hasMinimumSamples(null, 4), false);
+test("sell score rewards only positive premiums over the historical average", () => {
+  assert.equal(calculateSellScore(-0.1), 0);
+  assert.equal(calculateSellScore(0), 0);
+  assert.equal(calculateSellScore(0.1), 50);
+  assert.equal(calculateSellScore(0.2), 100);
+  assert.equal(calculateSellScore(0.5), 100);
+  assert.equal(calculateSellScore(null), null);
 });
-
 
 test("opportunity score history accepts any valid provider history and a current Buy Order", () => {
   assert.equal(hasOpportunityScoreHistory([{ t: 1, p: 1 }], 10), true);
   assert.equal(hasOpportunityScoreHistory([], 10), false);
   assert.equal(hasOpportunityScoreHistory([{ t: 1, p: 1 }], 0), false);
   assert.equal(hasOpportunityScoreHistory(null, 10), false);
+  assert.equal(hasOpportunityScoreHistory([{ t: 1, p: 0 }], 10), false);
+  assert.equal(hasOpportunityScoreHistory([{ t: 1, p: 1 }], 0), false);
 });
 
 test("opportunity score can reach 100 when discount, liquidity, and order gap are all strong", () => {
@@ -99,7 +104,7 @@ test("SkyAH Bazaar snapshots preserve instant-buy and instant-sell sides", () =>
       SHARD_TEST: { buy: 125, sell: 100 },
       SHARD_EMPTY: { buy: null, sell: null }
     }
-  });
+  }, 1_800_000_000_000);
   assert.equal(result.updated, 1_800_000_000_000);
   assert.deepEqual(result.products[0], {
     id: "SHARD_TEST",
@@ -111,10 +116,11 @@ test("SkyAH Bazaar snapshots preserve instant-buy and instant-sell sides", () =>
 });
 
 test("SkyAH parser rejects malformed or empty snapshots", () => {
-  assert.throws(() => parseSkyahBazaar({ products: {} }), /valid update timestamp/);
-  assert.throws(() => parseSkyahBazaar({ updated: 1_800_000_000, products: [] }), /did not contain Bazaar products/);
-  assert.throws(() => parseSkyahBazaar({ updated: 1_800_000_000, products: { SHARD_TEST: {} } }), /valid Bazaar product prices/);
-  assert.throws(() => parseSkyahBazaar({ updated: 1_800_000_000, products: { SHARD_TEST: [] } }), /valid Bazaar product prices/);
+  assert.throws(() => parseSkyahBazaar({ products: {} }, 1_800_000_000_000), /valid update timestamp/);
+  assert.throws(() => parseSkyahBazaar({ updated: 1_800_000_000, products: [] }, 1_800_000_000_000), /did not contain Bazaar products/);
+  assert.throws(() => parseSkyahBazaar({ updated: 1_800_000_000, products: { SHARD_TEST: {} } }, 1_800_000_000_000), /valid Bazaar product prices/);
+  assert.throws(() => parseSkyahBazaar({ updated: 1_800_000_000, products: { SHARD_TEST: [] } }, 1_800_000_000_000), /valid Bazaar product prices/);
+  assert.throws(() => parseSkyahBazaar({ updated: 1_900_000_000, products: { SHARD_TEST: { buy: 1 } } }, 1_800_000_000_000), /valid update timestamp/);
 });
 
 test("Snipeline Bazaar history parses hourly Buy Instantly and Sell Instantly averages", () => {
@@ -134,6 +140,26 @@ test("Snipeline Bazaar history parses hourly Buy Instantly and Sell Instantly av
     { t: Date.parse("2026-12-30T10:00:00Z"), p: 100 },
     { t: Date.parse("2026-12-30T11:00:00Z"), p: 105 }
   ]);
+});
+
+test("Snipeline refreshes preserve older and complementary cached observations", () => {
+  const now = Date.parse("2026-12-30T12:00:00Z");
+  const hour = 60 * 60 * 1000;
+  const existing = [
+    [now - 3 * hour, 100, 90],
+    [now - 2 * hour, 110, null]
+  ];
+  const incoming = [
+    [now - 3 * hour, null, 95],
+    [now - hour, 120, 105]
+  ];
+
+  assert.deepEqual(mergeSnipelineHistory(existing, incoming, now), [
+    [now - 3 * hour, 100, 95],
+    [now - 2 * hour, 110, null],
+    [now - hour, 120, 105]
+  ]);
+  assert.deepEqual(mergeSnipelineHistory(existing, [], now), existing);
 });
 
 test("Snipeline parser rejects malformed nonempty history", () => {

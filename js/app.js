@@ -1,11 +1,11 @@
-import { getHighestBuyOrder, getLowestSellOffer, hasOpportunityScoreHistory, calculateOpportunityScore, isShardProduct, parseSkyahBazaar, parseSnipelineBazaar, timeWeightedAverage } from "./market-data.js";
+import { getHighestBuyOrder, getLowestSellOffer, hasOpportunityScoreHistory, calculateOpportunityScore, calculateSellScore, isShardProduct, parseSkyahBazaar, parseSnipelineBazaar, mergeSnipelineHistory, timeWeightedAverage } from "./market-data.js";
 
 (()=>{"use strict";
 
 const BAZAAR="https://api.hypixel.net/v2/skyblock/bazaar",ITEMS="https://api.hypixel.net/v2/resources/skyblock/items",SKYAH_BAZAAR="https://api.skyah.net/v1/bazaar.json",SNIPLINE_BAZAAR="https://snipeline.net/api/v1/bazaar/",FKEY="shardScoutWatchlist_v1",HISTORY_KEY="shardScoutSkyahHistory_v1",SNIPLINE_HISTORY_KEY="shardScoutSnipelineHistory_v1",HISTORY_WINDOW_MS=30*24*60*60*1000,SKYAH_SAMPLE_INTERVAL_MS=15*60*1000,SKYAH_HISTORY_WINDOW_MS=3*24*60*60*1000,SNIPLINE_REFRESH_MS=60*60*1000,SNIPLINE_REQUEST_INTERVAL_MS=2000,BAZAAR_MIN_INTERVAL_MS=60*1000;
 
 const $=id=>document.getElementById(id);
-let products=[],names={},skyahHistory=load(HISTORY_KEY,{}),snipelineHistory=load(SNIPLINE_HISTORY_KEY,{}),historyUnavailable=new Set(),historyStatus={},historyRetryAfter={},favorites=new Set(loadStringArray(FKEY)),selected="",busy=false,watchOnly=false,historyBusy=false,storageWarning=false,lastSuccessfulRefresh=0,lastBazaarRequestAt=0,nextBazaarRequestAt=0,lastHistoryRefreshAt=0,lastSkyahRequestAt=0,nextSnipelineRequestAt=0,historyQueueProgress={total:0,completed:0,current:""};
+let products=[],names={},skyahHistory=load(HISTORY_KEY,{}),snipelineHistory=load(SNIPLINE_HISTORY_KEY,{}),historyUnavailable=new Set(),historyStatus={},historyRetryAfter={},favorites=new Set(loadStringArray(FKEY)),selected="",busy=false,namesBusy=false,lastNamesAttemptAt=0,watchOnly=false,historyBusy=false,storageWarning=false,lastSuccessfulRefresh=0,lastBazaarRequestAt=0,nextBazaarRequestAt=0,lastHistoryRefreshAt=0,lastSkyahRequestAt=0,nextSnipelineRequestAt=0,historyQueueProgress={total:0,completed:0,current:""};
 
 function load(k,f){try{let raw=localStorage.getItem(k);
 return raw===null?f:JSON.parse(raw)??f}catch{return f}}if(!skyahHistory||typeof skyahHistory!=="object"||Array.isArray(skyahHistory))skyahHistory={};if(!snipelineHistory||typeof snipelineHistory!=="object"||Array.isArray(snipelineHistory))snipelineHistory={};function loadStringArray(k){let v=load(k,[]);
@@ -29,22 +29,20 @@ function histStats(id){
 let byTime=new Map(),cachedSnipeline=snipelineHistory[id]?.points,snipeline=Array.isArray(cachedSnipeline)?cachedSnipeline:[],cachedSkyah=skyahHistory[id],skyah=Array.isArray(cachedSkyah)?cachedSkyah.filter(point=>Array.isArray(point)&&point[0]>=Date.now()-SKYAH_HISTORY_WINDOW_MS&&point[0]<=Date.now()):[];
 for(const point of snipeline){if(!Array.isArray(point)||point.length<3)continue;byTime.set(point[0],{t:point[0],buy:point[1],sell:point[2]})}
 for(const point of skyah){if(!Array.isArray(point)||point.length<3)continue;let existing=byTime.get(point[0])||{t:point[0],buy:null,sell:null};byTime.set(point[0],{t:point[0],buy:Number.isFinite(point[1])&&point[1]>0?point[1]:existing.buy,sell:Number.isFinite(point[2])&&point[2]>0?point[2]:existing.sell})}
-let cutoff=Date.now()-HISTORY_WINDOW_MS,rows=[...byTime.values()].filter(point=>Number.isFinite(point.t)&&point.t>=cutoff&&point.t<=Date.now()).sort((a,b)=>a.t-b.t),buySamples=rows.filter(point=>Number.isFinite(point.sell)&&point.sell>0).map(point=>({t:point.t,p:point.sell})),sellSamples=rows.filter(point=>Number.isFinite(point.buy)&&point.buy>0).map(point=>({t:point.t,p:point.buy})),buyRange=priceRange(buySamples),sellRange=priceRange(sellSamples),hasSkyah=skyah.some(point=>Array.isArray(point)&&(Number.isFinite(point[1])||Number.isFinite(point[2]))),hasSnipeline=snipeline.length>0;
+let cutoff=Date.now()-HISTORY_WINDOW_MS,rows=[...byTime.values()].filter(point=>Number.isFinite(point.t)&&point.t>=cutoff&&point.t<=Date.now()).sort((a,b)=>a.t-b.t),buySamples=rows.filter(point=>Number.isFinite(point.sell)&&point.sell>0).map(point=>({t:point.t,p:point.sell})),sellSamples=rows.filter(point=>Number.isFinite(point.buy)&&point.buy>0).map(point=>({t:point.t,p:point.buy})),buyRange=priceRange(buySamples),sellRange=priceRange(sellSamples),hasSkyah=skyah.some(point=>Array.isArray(point)&&((Number.isFinite(point[1])&&point[1]>0)||(Number.isFinite(point[2])&&point[2]>0))),hasSnipeline=snipeline.some(point=>Array.isArray(point)&&point.length>=3&&Number.isFinite(point[0])&&point[0]>=Date.now()-HISTORY_WINDOW_MS&&point[0]<=Date.now()&&((Number.isFinite(point[1])&&point[1]>0)||(Number.isFinite(point[2])&&point[2]>0)));
 let source=hasSkyah&&hasSnipeline?"SkyAH snapshots + Snipeline hourly history":hasSkyah?"SkyAH snapshots · local history":hasSnipeline?"Snipeline hourly averages":"No market history available";
 return{buySamples,sellSamples,avgBuy:averagePrice(buySamples),avgSell:averagePrice(sellSamples),lowBuy:buyRange.low,highBuy:buyRange.high,lowSell:sellRange.low,highSell:sellRange.high,source}}
-function marketHistoryStats(id){let h=histStats(id);
-return{avgInstantBuy:h.avgSell,avgInstantSell:h.avgBuy,instantBuyCount:h.sellSamples.length,instantSellCount:h.buySamples.length}}
 function historyDescription(samples,average){if(!samples.length)return "No price observations are available in the last 30 days.";
 let range=priceRange(samples),first=new Date(samples[0].t).toLocaleDateString(),last=new Date(samples[samples.length-1].t).toLocaleDateString();
 return "Last 30 days: "+samples.length+" observations from "+first+" to "+last+". Time-weighted average "+money(average)+" coins; observed range "+money(range.low)+" to "+money(range.high)+" coins."}
-function sellAdvice(p,h=histStats(p.id)){if(!h.sellSamples.length)return{premium:null,label:h.sellSamples.length?"Building Buy Instantly history":"No historical Buy Instantly data",kind:"none",target:null};
-if(!h.avgSell||!p.sellOffer)return{premium:null,label:"No current comparison available",kind:"none",target:null};
-let premium=(p.sellOffer-h.avgSell)/h.avgSell;
-if(premium>=.2)return{premium,label:"Far above average",kind:"hot",target:p.sellOffer};
-if(premium>=.1)return{premium,label:"Above average",kind:"warm",target:p.sellOffer};
-if(premium>=.03)return{premium,label:"Slightly above average",kind:"warm",target:p.sellOffer};
-if(premium<=-.1)return{premium,label:"Below average",kind:"cold",target:p.sellOffer};
-return{premium,label:"Near average",kind:"none",target:p.sellOffer}}
+function sellAdvice(p,h=histStats(p.id)){if(!h.sellSamples.length)return{premium:null,score:null,label:"No historical Buy Instantly data",kind:"none",target:null};
+if(!h.avgSell||!p.sellOffer)return{premium:null,score:null,label:"No current comparison available",kind:"none",target:null};
+let premium=(p.sellOffer-h.avgSell)/h.avgSell,score=calculateSellScore(premium);
+if(premium>=.2)return{premium,score,label:"Far above average",kind:"hot",target:p.sellOffer};
+if(premium>=.1)return{premium,score,label:"Above average",kind:"warm",target:p.sellOffer};
+if(premium>=.03)return{premium,score,label:"Slightly above average",kind:"warm",target:p.sellOffer};
+if(premium<=-.1)return{premium,score,label:"Below average",kind:"cold",target:p.sellOffer};
+return{premium,score,label:"Near average",kind:"none",target:p.sellOffer}}
 function activity(p){let q=p.quick_status||{};
 return Math.max(num(q.buyMovingWeek),num(q.sellMovingWeek))}
 function evaluate(p){let h=histStats(p.id);
@@ -61,13 +59,15 @@ let j=await r.json();
 if(expectSuccess&&j.success===false)throw Error(j.cause||"The API returned an unsuccessful response");
 return j}catch(e){if(e.name==="AbortError")throw Error("Request timed out after 12 seconds");
 throw e}finally{clearTimeout(timer)}}
-async function loadNames(){try{let d=await getJson(ITEMS);
+async function loadNames(){if(namesBusy||Date.now()-lastNamesAttemptAt<5*60*1000)return;
+namesBusy=true;lastNamesAttemptAt=Date.now();
+try{let d=await getJson(ITEMS);
 let arr=Array.isArray(d.items)?d.items:Object.values(d.items||{});
-for(let item of arr)if(item&&item.id&&item.name)names[item.id]=item.name}catch(e){console.warn("Could not load Hypixel item names:",e)}}
+for(let item of arr)if(item&&item.id&&item.name)names[item.id]=item.name}catch(e){console.warn("Could not load Hypixel item names:",e)}finally{namesBusy=false}}
 function build(data){if(!data||!data.products||typeof data.products!=="object"||Array.isArray(data.products))throw Error("Hypixel response did not contain Bazaar products");let out=[];
 for(let [id,p] of Object.entries(data.products||{})){if(!p||typeof p!=="object"||!wanted(id))continue;
 let buyEntry=highestBuyOrder(p),sellEntry=lowestSellOffer(p),buyOrder=buyEntry?num(buyEntry.pricePerUnit):0,sellOffer=sellEntry?num(sellEntry.pricePerUnit):0,q=p.quick_status||{};
-out.push({id,name:names[id]||fallbackName(id),buyOrder,sellOffer,gap:buyOrder>0&&sellOffer>0?sellOffer-buyOrder:null,weekly:activity(p),buyVolume:num(q.buyVolume),sellVolume:num(q.sellVolume),buyOrders:num(q.buyOrders),sellOrders:num(q.sellOrders)})}return out}
+out.push({id,name:names[id]||fallbackName(id),buyOrder,sellOffer,gap:buyOrder>0&&sellOffer>0?sellOffer-buyOrder:null,weekly:activity(p)})}return out}
 function recordSkyahSnapshot(data){
 let snapshot=parseSkyahBazaar(data),cutoff=Date.now()-SKYAH_HISTORY_WINDOW_MS,changed=false;
 for(const product of snapshot.products){if(!wanted(product.id)||(product.buy===null&&product.sell===null))continue;
@@ -101,7 +101,7 @@ if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
 nextSnipelineRequestAt=Date.now()+SNIPLINE_REQUEST_INTERVAL_MS;
 try{
 let data=await getJson(SNIPLINE_BAZAAR+encodeURIComponent(p.id)+"?range=month",false),history=parseSnipelineBazaar(data,Date.now(),HISTORY_WINDOW_MS);
-snipelineHistory[p.id]={fetchedAt:Date.now(),points:history.points};
+snipelineHistory[p.id]={fetchedAt:Date.now(),points:mergeSnipelineHistory(snipelineHistory[p.id]?.points,history.points,Date.now(),HISTORY_WINDOW_MS)};
 save(SNIPLINE_HISTORY_KEY,snipelineHistory);
 historyStatus[p.id]="loaded";delete historyRetryAfter[p.id];
 }catch(e){
@@ -116,36 +116,33 @@ historyQueueProgress.completed=historyQueueProgress.total;
 lastHistoryRefreshAt=Date.now();
 render()
 }finally{historyBusy=false}}
-function filtered(){let q=$("search").value.trim().toLowerCase(),min=Math.max(0,num($("minVolume").value)),max=num($("maxBuyOrder").value,Infinity),hide=$("hideUntracked").checked;
+function filtered(){let q=$("search").value.trim().toLowerCase(),min=Math.max(0,num($("minVolume").value)),maxRaw=$("maxBuyOrder").value.trim(),max=maxRaw===""?Infinity:num(maxRaw,Infinity),hide=$("hideUntracked").checked;
 let a=products.filter(p=>{let h=histStats(p.id);
-return(p.name.toLowerCase().includes(q)||p.id.toLowerCase().includes(q))&&p.weekly>=min&&(!Number.isFinite(max)||max<=0||p.buyOrder<=max)&&(!hide||(historySamplesAvailable(p.id)))&&(!watchOnly||favorites.has(p.id))});
+return(p.name.toLowerCase().includes(q)||p.id.toLowerCase().includes(q))&&p.weekly>=min&&(!Number.isFinite(max)||p.buyOrder<=max)&&(!hide||(historySamplesAvailable(p.id)))&&(!watchOnly||favorites.has(p.id))});
 let mode=$("sort").value;
-a.sort((x,y)=>{let a=evaluate(x),b=evaluate(y);
-if(mode==="score")return(b.score??-1)-(a.score??-1)||(b.discount??-Infinity)-(a.discount??-Infinity);
-if(mode==="buyOrder")return(x.buyOrder||Infinity)-(y.buyOrder||Infinity);
-if(mode==="discount")return(b.discount??-Infinity)-(a.discount??-Infinity);
-if(mode==="sell")return(sellAdvice(y).premium??-Infinity)-(sellAdvice(x).premium??-Infinity);
-if(mode==="low")return(a.history.lowBuy??Infinity)-(b.history.lowBuy??Infinity);
-if(mode==="volume")return y.weekly-x.weekly;
-if(mode==="spread")return(y.gap??-Infinity)-(x.gap??-Infinity);
-return 0});
+a.sort((x,y)=>{
+if(mode==="buyOrder")return x.buyOrder-y.buyOrder;
+if(mode==="sellScore")return(sellAdvice(y).score??-1)-(sellAdvice(x).score??-1);
+let left=evaluate(x),right=evaluate(y);
+return(right.score??-1)-(left.score??-1)||(right.discount??-Infinity)-(left.discount??-Infinity)
+});
 return a}
-function scoreStatus(id,h){if(historyStatus[id]==="queued")return "Queued for history";if(historyStatus[id]==="loading")return "Loading history";if(historyStatus[id]==="error")return "History fetch failed · retrying";if(historyStatus[id]==="unavailable")return "No historical data available";if(!h.buySamples.length)return "No historical Sell Instantly data available";return "No InstaSell orders · price is 0"}
+function scoreStatus(p,h){if(historyStatus[p.id]==="queued")return "Queued for history";if(historyStatus[p.id]==="loading")return "Loading history";if(historyStatus[p.id]==="error")return "History fetch failed · retrying";if(historyStatus[p.id]==="unavailable")return "No historical data available";if(!h.buySamples.length)return "No historical Sell Instantly data available";if(p.buyOrder<=0)return "No current Highest Buy Order · price is 0";return "Opportunity score unavailable"}
 function render(){let a=filtered();
 $("count").textContent=products.length.toLocaleString();
 let scores=products.map(p=>evaluate(p).score).filter(x=>x!==null);
 $("topScore").textContent=scores.length?Math.max(...scores)+"/100":"—";
 $("shown").textContent=a.length+" shown";
 const progress=$("historyProgress");
-if(progress){progress.textContent=historyBusy?"History "+historyQueueProgress.completed+"/"+historyQueueProgress.total+(historyQueueProgress.current?" · "+historyQueueProgress.current:""):lastHistoryRefreshAt?"History up to date":"History waiting";}
+if(progress){let retrying=Object.values(historyStatus).some(status=>status==="error");progress.textContent=historyBusy?"History "+historyQueueProgress.completed+"/"+historyQueueProgress.total+(historyQueueProgress.current?" · "+historyQueueProgress.current:""):retrying?"History retry pending":lastHistoryRefreshAt?"History up to date":"History waiting";}
 
 if(selected&&!a.some(p=>p.id===selected)){selected="";
-$("detail").innerHTML='<div class="empty">The selected shard is hidden by the current filters.</div>'}if(!a.length){$("rows").innerHTML='<tr><td colspan="5" class="empty">No shards match these filters. Try clearing a filter or changing your search.</td></tr>';
+$("detail").innerHTML='<div class="empty">The selected shard is hidden by the current filters.</div>'}if(!a.length){$("rows").innerHTML='<tr><td colspan="6" class="empty">No shards match these filters. Try clearing a filter or changing your search.</td></tr>';
 return}
 $("rows").innerHTML=a.map(p=>{let e=evaluate(p),h=e.history;
-let below=e.discount===null?"—":(e.discount*100).toFixed(1)+"%",sell=sellAdvice(p,h),sellCell=sell.premium===null?"—":'<span class="sell-signal sell-'+sell.kind+'">'+esc(sell.label)+' · '+(sell.premium>=0?"+":"")+(sell.premium*100).toFixed(1)+"%</span>";
-let score=e.score===null?'<span class="no-score">'+esc(scoreStatus(p.id,h))+'</span>':'<span class="score">'+e.score+'</span>';
-return '<tr data-id="'+esc(p.id)+'" tabindex="0" aria-label="Inspect '+esc(p.name)+'" class="'+(p.id===selected?"selected":"")+'"><td data-label="Shard"><button class="star '+(favorites.has(p.id)?"active":"")+'" data-star="'+esc(p.id)+'" title="Toggle watchlist" aria-label="'+(favorites.has(p.id)?"Remove ":"Add ")+esc(p.name)+(favorites.has(p.id)?" from":" to")+' watchlist">'+(favorites.has(p.id)?"★":"☆")+'</button><span class="item-name">'+esc(p.name)+'</span><div class="item-id">'+esc(p.id)+'</div></td><td data-label="Score">'+score+'</td><td data-label="InstaSell Price">'+money(p.buyOrder)+'</td><td data-label="Lowest Sell Offer">'+money(p.sellOffer)+'</td><td data-label="Weekly Volume">'+compact(p.weekly)+'</td></tr>'}).join("");
+
+let score=e.score===null?'<span class="no-score">'+esc(scoreStatus(p,h))+'</span>':'<span class="score">'+e.score+'</span>',sell=sellAdvice(p,h),sellScore=sell.score===null?'<span class="no-score">—</span>':'<span class="score">'+sell.score+'</span>';
+return '<tr data-id="'+esc(p.id)+'" tabindex="0" aria-label="Inspect '+esc(p.name)+'" class="'+(p.id===selected?"selected":"")+'"><td data-label="Shard"><button class="star '+(favorites.has(p.id)?"active":"")+'" data-star="'+esc(p.id)+'" title="Toggle watchlist" aria-label="'+(favorites.has(p.id)?"Remove ":"Add ")+esc(p.name)+(favorites.has(p.id)?" from":" to")+' watchlist">'+(favorites.has(p.id)?"★":"☆")+'</button><span class="item-name">'+esc(p.name)+'</span><div class="item-id">'+esc(p.id)+'</div></td><td data-label="Best score">'+score+'</td><td data-label="Sell score">'+sellScore+'</td><td data-label="Highest Buy Order">'+money(p.buyOrder)+'</td><td data-label="InstaSell">'+money(p.sellOffer)+'</td><td data-label="Weekly Volume">'+compact(p.weekly)+'</td></tr>'}).join("");
 
 $("rows").querySelectorAll("tr[data-id]").forEach(tr=>{tr.addEventListener("click",ev=>{if(ev.target.closest("[data-star]"))return;
 select(tr.dataset.id)});
@@ -161,13 +158,12 @@ save(FKEY,[...favorites]);
 $("favoritesOnly").textContent=watchOnly?"★ Showing watchlist":"☆ Watchlist only";
 render()}
 function select(id){selected=id;
-render();
-detail(id)}
+render()}
 function detail(id){let p=products.find(x=>x.id===id);
 if(!p)return;
-let e=evaluate(p),h=e.history,sell=sellAdvice(p,h),instant=marketHistoryStats(id),chartDescription=historyDescription(h.buySamples,h.avgBuy),qty=Math.max(1,Math.floor(num($("quantity").value,1))),tax=1.25,target=p.sellOffer>0?p.sellOffer:0;
+let e=evaluate(p),h=e.history,sell=sellAdvice(p,h),chartDescription=historyDescription(h.buySamples,h.avgBuy),qty=Math.max(1,Math.floor(num($("quantity").value,1))),tax=1.25,target=p.sellOffer>0?p.sellOffer:0;
 
-$("detail").innerHTML=`<div class="panel-title"><h2>${esc(p.name)}</h2><button class="btn secondary icon" id="detailStar" title="Toggle watchlist" aria-label="${favorites.has(id)?"Remove ":"Add "}${esc(p.name)}${favorites.has(id)?" from":" to"} watchlist">${favorites.has(id)?"★":"☆"}</button></div><div class="detail-id">${esc(id)}</div><div class="pricegrid"><div class="metric"><span>InstaSell Price<br><small>Suggested Buy Order / shard</small></span><strong>${money(p.buyOrder)}</strong></div><div class="metric"><span>Lowest Sell Offer<br><small>Suggested Sell Offer price / shard</small></span><strong>${money(p.sellOffer)}</strong></div><div class="metric"><span>InstaSell Price vs. average</span><strong class="${e.discount>0?"positive":e.discount<0?"negative":""}">${e.discount===null?"Collecting history":(e.discount*100).toFixed(1)+"%"}</strong></div><div class="metric"><span>Opportunity score</span><strong>${e.score===null?(scoreStatus(id,h)):e.score+"/100"}</strong></div></div><div class="section"><h3>Sell Offer signal</h3><div class="resultbox"><div class="sub">Compared with the recent Buy Instantly average.</div><div class="big ${sell.kind==="hot"?"positive":sell.kind==="cold"?"negative":""}">${sell.premium===null?(historyStatus[id]==="loading"?"Loading market history":historyStatus[id]==="error"?"Historical data request failed · retrying":historyStatus[id]==="unavailable"?"No historical data available":esc(sell.label)):esc(sell.label)+" · "+(sell.premium>=0?"+":"")+(sell.premium*100).toFixed(1)+"%"}</div><div class="sub">${sell.target?"Suggested Sell Offer: "+money(sell.target)+" coins per shard (current lowest posted Sell Offer).":"Historical market data is unavailable for this shard."}</div></div><p class="tiny muted">A Sell Offer is not guaranteed to fill.</p></div><div class="section"><h3>Bazaar calculator</h3><div class="calcgrid"><div class="field"><label for="calcQty">Shard quantity</label><input class="control" id="calcQty" type="number" min="1" value="${qty}"></div><div class="field"><label for="buyPrice">InstaSell Price / shard</label><input class="control" id="buyPrice" type="number" min="0" step="any" value="${p.buyOrder||0}"></div><div class="field"><label for="sellPrice">Sell Offer target price / shard</label><input class="control" id="sellPrice" type="number" min="0" step="any" value="${target?target.toFixed(2):0}"></div><div class="field"><label for="tax">Bazaar tax (%)</label><input class="control" id="tax" type="number" min="0" max="100" step=".05" value="${tax}"></div></div><div class="resultbox"><div class="sub">Estimated profit after Bazaar tax</div><div class="big" id="profit">—</div><div class="sub" id="profitMeta">Enter your intended prices and quantity.</div></div><p class="tiny muted">Assumes your Buy Order fills at the target price and your Sell Offer later fills at its target price. The Lowest Sell Offer may be above the InstaSell Price. Neither order is guaranteed to fill. Does not account for waiting time, orders ahead of yours, price changes, or other costs.</p></div><div class="section"><h3>InstaSell Price history</h3><canvas id="historyChart" width="620" height="180" role="img" aria-label="Line chart of Buy Order-side instant-trade prices over the last 30 days"></canvas><p class="chart-summary" id="historyChartSummary">${esc(chartDescription)}</p><div class="chart-meta"><span id="chartCount">${h.buySamples.length} price samples</span><span>Last 30 days of market history · ${esc(h.source)}</span></div></div><p class="tiny muted">The score is a sorting heuristic, not a recommendation or a guaranteed return. Historical trend data uses SkyAH snapshots and Snipeline hourly averages; live best-order prices refresh automatically from Hypixel no more often than every 60 seconds.</p>`;
+$("detail").innerHTML=`<div class="panel-title"><h2>${esc(p.name)}</h2><button class="btn secondary icon" id="detailStar" title="Toggle watchlist" aria-label="${favorites.has(id)?"Remove ":"Add "}${esc(p.name)}${favorites.has(id)?" from":" to"} watchlist">${favorites.has(id)?"★":"☆"}</button></div><div class="detail-id">${esc(id)}</div><div class="pricegrid"><div class="metric"><span>Highest Buy Order<br><small>Suggested Buy Order / shard</small></span><strong>${money(p.buyOrder)}</strong></div><div class="metric"><span>InstaSell<br><small>Suggested Sell Offer price / shard</small></span><strong>${money(p.sellOffer)}</strong></div><div class="metric"><span>Highest Buy Order vs. average</span><strong class="${e.discount>0?"positive":e.discount<0?"negative":""}">${e.discount===null?"Collecting history":(e.discount*100).toFixed(1)+"%"}</strong></div><div class="metric"><span>Best score</span><strong>${e.score===null?(scoreStatus(p,h)):e.score+"/100"}</strong></div><div class="metric"><span>Sell score</span><strong>${sell.score===null?"Collecting history":sell.score+"/100"}</strong></div></div><div class="section"><h3>Sell Offer signal</h3><div class="resultbox"><div class="sub">Compared with the recent Buy Instantly average.</div><div class="big ${sell.kind==="hot"?"positive":sell.kind==="cold"?"negative":""}">${sell.premium===null?(historyStatus[id]==="loading"?"Loading market history":historyStatus[id]==="error"?"Historical data request failed · retrying":historyStatus[id]==="unavailable"?"No historical data available":esc(sell.label)):esc(sell.label)+" · "+(sell.premium>=0?"+":"")+(sell.premium*100).toFixed(1)+"%"}</div><div class="sub">${sell.target?"Suggested Sell Offer: "+money(sell.target)+" coins per shard (current InstaSell listing).":"Historical market data is unavailable for this shard."}</div></div><p class="tiny muted">A Sell Offer is not guaranteed to fill.</p></div><div class="section"><h3>Bazaar calculator</h3><div class="calcgrid"><div class="field"><label for="calcQty">Shard quantity</label><input class="control" id="calcQty" type="number" min="1" value="${qty}"></div><div class="field"><label for="buyPrice">Highest Buy Order / shard</label><input class="control" id="buyPrice" type="number" min="0" step="any" value="${p.buyOrder||0}"></div><div class="field"><label for="sellPrice">Sell Offer target price / shard</label><input class="control" id="sellPrice" type="number" min="0" step="any" value="${target?target.toFixed(2):0}"></div><div class="field"><label for="tax">Bazaar tax (%)</label><input class="control" id="tax" type="number" min="0" max="100" step=".05" value="${tax}"></div></div><div class="resultbox"><div class="sub">Estimated profit after Bazaar tax</div><div class="big" id="profit">—</div><div class="sub" id="profitMeta">Enter your intended prices and quantity.</div></div><p class="tiny muted">Assumes your Buy Order fills at the target price and your Sell Offer later fills at its target price. The InstaSell may be above the Highest Buy Order. Neither order is guaranteed to fill. Does not account for waiting time, orders ahead of yours, price changes, or other costs.</p></div><div class="section"><h3>Highest Buy Order history</h3><canvas id="historyChart" width="620" height="180" role="img" aria-label="Line chart of Buy Order-side instant-trade prices over the last 30 days"></canvas><p class="chart-summary" id="historyChartSummary">${esc(chartDescription)}</p><div class="chart-meta"><span id="chartCount">${h.buySamples.length} price samples</span><span>Last 30 days of market history · ${esc(h.source)}</span></div></div><p class="tiny muted">The score is a sorting heuristic, not a recommendation or a guaranteed return. Historical trend data uses SkyAH snapshots and Snipeline hourly averages; live best-order prices refresh automatically from Hypixel no more often than every 60 seconds.</p>`;
 
 $("detailStar").addEventListener("click",()=>toggleFavorite(id));
 ["calcQty","buyPrice","sellPrice","tax"].forEach(x=>$(x).addEventListener("input",calcProfit));
@@ -206,13 +202,13 @@ x.fillStyle=token("--chart-label","#9fb0c7");
 x.font="12px "+font;
 x.fillText(money(hi),pad,17);
 x.fillText(money(lo),pad,h-7)}
-function renderNoData(message="Loading shard market…"){ $("rows").innerHTML='<tr><td colspan="5" class="empty">'+esc(message)+'</td></tr>'}
+function renderNoData(message="Loading shard market…"){ $("rows").innerHTML='<tr><td colspan="6" class="empty">'+esc(message)+'</td></tr>'}
 async function refresh(){if(busy||document.visibilityState==="hidden")return;
 if(lastBazaarRequestAt&&Date.now()<nextBazaarRequestAt){let seconds=Math.ceil((nextBazaarRequestAt-Date.now())/1000);
 setStatus("Using cached Bazaar data · next automatic update in "+seconds+"s","ok");
 return}
 busy=true;
-try{if(!Object.keys(names).length)await loadNames();
+try{if(!Object.keys(names).length)loadNames();
 lastBazaarRequestAt=Date.now();
 nextBazaarRequestAt=lastBazaarRequestAt+BAZAAR_MIN_INTERVAL_MS;
 let data=await getJson(BAZAAR);
@@ -232,14 +228,12 @@ $("updated").textContent="Last successful update "+lastTime}else{$("staleNotice"
 $("updated").textContent="Waiting for a successful update";
 renderNoData("Could not load Bazaar data. Check your connection; the app will retry automatically.");
 $("detail").innerHTML='<div class="empty">Market details will appear after Bazaar data loads.</div>'}}finally{busy=false;}}
-function renderSelected(){if(selected&&products.some(p=>p.id===selected))detail(selected)}
 $("favoritesOnly").addEventListener("click",()=>{watchOnly=!watchOnly;
 $("favoritesOnly").setAttribute("aria-pressed",String(watchOnly));
 $("favoritesOnly").textContent=watchOnly?"★ Showing watchlist":"☆ Watchlist only";
 render()});
 ["search","sort","minVolume","maxBuyOrder","hideUntracked"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",render));
-$("quantity").addEventListener("input",()=>{render();
-renderSelected()});
+$("quantity").addEventListener("input",render);
 refresh();
 setInterval(refresh,60000);
 setInterval(()=>{if(document.visibilityState==="visible")loadExternalHistory(true)},5*60000);

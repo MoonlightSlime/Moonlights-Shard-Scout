@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#080d16">
-    <meta name="description" content="Find Hypixel SkyBlock shards for patient Buy Orders and Sell Offers using the highest posted Buy Order and lowest posted Sell Offer.">
+    <meta name="description" content="Find Hypixel SkyBlock shards for patient Buy Orders and Sell Offers using the Highest Buy Order and InstaSell prices.">
     <title>Shard Scout — Hypixel SkyBlock Bazaar</title>
     <link rel="stylesheet" href="css/styles.css">
   </head>
@@ -14,7 +14,7 @@
         <div>
           <div class="brand">
             <div class="mark">S</div>
-            <h1>Shard Scout <small>v0.8.1</small></h1>
+            <h1>Shard Scout <small>v0.8.2</small></h1>
           </div>
           <p class="subtitle">Find shard prices and simple Bazaar order opportunities.</p>
         </div>
@@ -54,13 +54,9 @@
         <div class="field">
           <label for="sort">Sort by</label>
           <select class="control" id="sort">
-            <option value="score">Best opportunity score</option>
-            <option value="buyOrder">Lowest InstaSell Price</option>
-            <option value="discount">Most below the 30-day Sell Instantly average</option>
-            <option value="sell">Lowest Sell Offer vs. average</option>
-            <option value="low">Lowest 30-day Sell Instantly price</option>
-            <option value="volume">Most weekly Bazaar volume</option>
-            <option value="spread">Largest price gap</option>
+            <option value="score">Best score</option>
+            <option value="buyOrder">Lowest Buy Order</option>
+            <option value="sellScore">Best time to sell</option>
           </select>
         </div>
         <div class="field">
@@ -72,7 +68,7 @@
           <input class="control" id="quantity" type="number" min="1" step="1" value="64">
         </div>
         <div class="field">
-          <label for="maxBuyOrder">Maximum InstaSell Price</label>
+          <label for="maxBuyOrder">Maximum Buy Order</label>
           <input class="control" id="maxBuyOrder" type="number" min="0" step="any" placeholder="No limit">
         </div>
         <label class="toggle">
@@ -93,20 +89,21 @@
               <thead>
                 <tr>
                   <th>Shard</th>
-                  <th>Score</th>
-                  <th>InstaSell Price</th>
-                  <th>Lowest Sell Offer</th>
+                  <th>Best score</th>
+                  <th>Sell score</th>
+                  <th>Highest Buy Order</th>
+                  <th>InstaSell</th>
                   <th>Weekly Volume</th>
                 </tr>
               </thead>
               <tbody id="rows">
                 <tr>
-                  <td colspan="5" class="empty">Loading shard market…</td>
+                  <td colspan="6" class="empty">Loading shard market…</td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <p class="market-hint tiny muted">InstaSell Price is the current highest Buy Order. Lowest Sell Offer is the current cheapest listing. Select a shard for its calculator and history.</p>
+          <p class="market-hint tiny muted">Best score finds Buy Order opportunities. Sell score highlights shards whose current InstaSell is above its 30-day average; 100 means at least 20% above average.</p>
         </div>
 
         <aside class="panel detail" id="detail">
@@ -116,8 +113,8 @@
 
       <section class="panel help">
         <div class="panel-title"><h2>Quick guide</h2></div>
-        <details><summary>Which prices should I use?</summary><p><b>InstaSell Price</b> is the highest current Buy Order. <b>Lowest Sell Offer</b> is the cheapest current listing. These are patient order targets, not guaranteed instant-trade prices.</p></details>
-        <details><summary>What does the score mean?</summary><p>The score compares InstaSell Price with its recent historical average, weekly Bazaar activity, and the gap to Lowest Sell Offer. It is a sorting aid, not a profit guarantee.</p></details>
+        <details><summary>Which prices should I use?</summary><p><b>Highest Buy Order</b> is the best current Buy Order. <b>InstaSell</b> is the cheapest current Sell Offer. These are patient order targets, not guaranteed instant-trade prices.</p></details>
+        <details><summary>What do the scores mean?</summary><p>Best score compares Highest Buy Order with its recent historical average, weekly Bazaar activity, and the gap to InstaSell. Sell score compares the current InstaSell with its 30-day average: prices at or below average score 0, while a price 20% or more above average scores 100. Both are sorting aids, not profit guarantees.</p></details>
       </section>
     </main>
 

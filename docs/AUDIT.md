@@ -1,89 +1,73 @@
-# Quality, accessibility, security, and reliability audit
+# Quality, reliability, and maintenance audit
 
-**Audited baseline:** v0.7.3
-**Proposed changes:** PR #9 — SkyAH snapshots with Snipeline hourly history
-**Audit scope:** all tracked project files, including HTML, CSS, JavaScript modules, tests, validation script, workflow, package metadata, README, changelog, data-source documentation, contributing guide, and license.
-**Method:** source review, provider documentation/schema checks, regression tests, and GitHub Actions validation. Live browser testing and in-game comparison remain outstanding.
+**Audited baseline:** v0.8.1 (with the corrected Bazaar terminology carried in the pending label-change work).
+**Scope:** all tracked application files, including HTML, CSS, JavaScript, tests, validation script, workflow, package metadata, README, changelog, data-source documentation, contributing guide, and license.
+**Automated validation:** market-data unit tests, JavaScript syntax checks, and local HTML asset checks. These checks do not replace live browser testing.
 
 ## Summary
 
-The core Hypixel order-book mapping remains correct: `sell_summary` supplies Buy Orders and `buy_summary` supplies Sell Offers. Current order targets continue to come from Hypixel; the new providers are used only for historical trends.
+The core Hypixel order-book mapping is correct: `sell_summary` supplies Buy Orders and `buy_summary` supplies Sell Offers. The app selects the highest valid Buy Order and lowest valid Sell Offer. Current prices come from Hypixel; historical trend data is collected from SkyAH and Snipeline and stored in browser-local storage.
 
-SkyAH's public Bazaar file contains current best-order prices and is refreshed by its provider every 20 seconds. Shard Scout samples it at most every 15 minutes and stores up to three days of observations locally. Snipeline provides hourly Buy Instantly and Sell Instantly averages for the monthly history range. Its API documentation permits browser requests from any origin, requires visible attribution, and sets a limit of 100 requests per minute per IP. Shard Scout spaces product-history requests two seconds apart per app instance and links to Snipeline in the footer. SkyAH's CORS behavior is not explicitly documented and still needs browser verification from the GitHub Pages origin.
+This audit addressed several maintenance and correctness issues:
+- Corrected the two-card dashboard grid, which still reserved four columns.
+- Corrected the Buy Order sort and maximum-price filter labels, and made zero-price order books sort as zero rather than as missing data.
+- Preserved and merged existing Snipeline observations during refreshes so an empty or partial response cannot erase useful cached history.
+- Corrected the no-score status shown when historical data exists but the current Buy Order is zero.
+- Removed unused market-history calculations, redundant detail rendering, and obsolete four-sample helper/test left behind after the threshold was removed.
+- Made the optional item-name request non-blocking, so a slow or unavailable names endpoint cannot hold up live Bazaar prices; failed name lookups are backed off for five minutes.
+- Kept history progress from reporting fully up to date while a Snipeline retry is pending.
+- Hardened history helpers against invalid samples and rejected implausibly future-dated SkyAH snapshots.
+- Updated stale data-source wording and replaced the outdated audit record that still described PR #9 as unmerged.
 
-The branch is not ready to merge until the automated run for its latest commit completes and the live browser checks below are performed.
+## Data and calculation review
 
-## Findings addressed in this audit
+### Live Bazaar prices
+- Highest Buy Order is selected from the highest positive finite `pricePerUnit` in Hypixel `sell_summary`.
+- InstaSell (the lowest Sell Offer) is selected from the lowest positive finite `pricePerUnit` in Hypixel `buy_summary`.
+- Missing order-book sides are represented as zero in the UI and calculator.
+- Hypixel `quick_status` weighted prices are not substituted for the best visible order-book prices.
+- Weekly volume uses the larger of the Buy Order and Sell Offer moving-week totals rather than adding both sides.
 
-### Medium — per-instance Snipeline pacing left too little headroom
+### Historical prices
+- SkyAH `buy` is the lowest Sell Offer / Buy Instantly side; `sell` is the highest Buy Order / Sell Instantly side.
+- Snipeline `insta_buy` and `insta_sell` are normalized to those same sides.
+- The app combines provider observations by timestamp. SkyAH values take precedence when valid values overlap; Snipeline supplies hourly observations between local SkyAH snapshots and a longer baseline.
+- Snipeline refreshes now merge incoming points with cached points by timestamp. A valid incoming side replaces the prior side, while a missing side does not erase a prior valid value. Cached points are filtered to the 30-day window.
+- SkyAH snapshots are stored locally for up to three days and sampled no more often than every 15 minutes while the page is active. Snipeline responses are cached locally for one hour.
+- Historical data is local to each browser. It is not shared between visitors and SkyAH snapshots accumulate only while the page is open.
 
-The first implementation spaced requests one second apart (up to 60 requests per minute per app instance) against a 100-per-minute limit shared by all requests from the same public IP. Multiple tabs or devices behind one IP could exceed that limit.
+### Scoring and calculator
+- The opportunity score requires at least one valid historical Sell Instantly observation and a current positive Highest Buy Order. A zero current Buy Order correctly prevents a score.
+- The score combines historical discount, weekly volume, and the positive gap between current order targets. It is a sorting heuristic, not a fill or profit guarantee.
+- The Sell Offer comparison independently requires historical Buy Instantly data and a current positive InstaSell price.
+- The calculator assumes the entered Buy Order and Sell Offer fill at their target prices, then subtracts the configured Bazaar tax. It does not model queue position, fill time, price movement, or other costs.
 
-**Change:** requests are now spaced two seconds apart (up to 30 per minute per app instance). HTTP `Retry-After` is parsed as either seconds or an HTTP date. This reduces the risk but is not a global per-IP limiter: several tabs/devices sharing one IP can still add together.
+## Reliability and request behavior
 
-### Low — stale cached history could be mistaken for usable history
+- Hypixel Bazaar requests are spaced at least 60 seconds apart and respect a longer exposed `Cache-Control: max-age`.
+- The app pauses scheduled work while the document is hidden and refreshes when it becomes visible.
+- Snipeline product-history requests are sequential and spaced approximately two seconds apart per app instance. This is not a global IP-wide limiter: multiple tabs or devices sharing one public IP can add together.
+- HTTP failures and timeouts are surfaced; Snipeline failures use retry backoff. A Snipeline 404 is treated as unavailable for the current page session.
+- Storage failures are caught and reported, but browser quota limits or user-cleared site data can still remove local history and watchlist state.
 
-The availability check previously treated any non-empty cached Snipeline array as usable, even if all its timestamps had aged outside the 30-day window or its entries were malformed.
+## Code health and automated coverage
 
-**Change:** availability now checks timestamps, window bounds, and positive price values on both sides before reporting cached history as usable.
+- Removed obsolete four-sample logic after the score threshold changed to one valid historical observation.
+- Removed unused market-history calculations from the detail rendering path.
+- Added regression coverage for Snipeline cache merging, including empty refreshes and complementary missing values.
+- Added validation for invalid historical samples and future-dated SkyAH snapshots.
+- The project remains dependency-free and uses static GitHub Pages hosting.
+- Existing tests primarily cover pure market-data helpers. They do not exercise the full DOM lifecycle, browser storage failures, network timing, provider CORS, or responsive rendering.
 
-### Low — malformed SkyAH responses could look like successful empty snapshots
+## Remaining manual checks and limitations
 
-A response with a valid timestamp but an empty products object (or product objects with no usable prices) was accepted.
-
-**Change:** the parser now requires at least one product with a valid positive price on at least one side. Regression tests cover empty and malformed product entries.
-
-### Low — local-storage warning described only the watchlist
-
-Historical snapshots and Snipeline responses are now also stored locally, so a quota/storage failure could affect more than the watchlist.
-
-**Change:** the warning now says local data, including the watchlist or cached history, may not persist.
-
-## Core behavior reviewed
-
-- Highest Buy Order is the highest valid positive price in Hypixel `sell_summary`.
-- Lowest Sell Offer is the lowest valid positive price in Hypixel `buy_summary`.
-- SkyAH `buy` means cheapest Sell Offer / Buy Instantly; `sell` means highest Buy Order / Sell Instantly.
-- Snipeline `insta_buy` and `insta_sell` represent hourly averages for those same sides.
-- SkyAH observations are sampled locally every 15 minutes while the page is active and retained for up to three days.
-- Snipeline monthly history is cached locally for one hour. Its requests are sequential and spaced two seconds apart per app instance.
-- Both sources are normalized to the same sides and combined by timestamp. Exact timestamp collisions prefer valid SkyAH values; Snipeline supplies the longer hourly baseline and observations between local SkyAH snapshots.
-- Historical calculations use the latest 30 days. The time-weighted average holds each observation until the next observation; it does not fabricate data before the first observation.
-- At least one valid historical Sell Instantly observation from SkyAH or Snipeline plus a valid current Highest Buy Order is required for the opportunity score. The Sell Offer comparison independently requires at least one historical Buy Instantly observation and a valid current Lowest Sell Offer. Live Hypixel order-book prices do not count as historical observations.
-- The weekly volume estimate uses the higher of Hypixel's Buy Order and Sell Offer moving-week totals rather than adding both sides.
-- The calculator is read-only and never places orders. It subtracts the entered sale tax from sell proceeds only.
-
-## Security, privacy, and accessibility
-
-- The app requests no Hypixel API key, Minecraft login, player profile, or account credentials.
-- It does not place, modify, or cancel Bazaar orders.
-- Provider URLs are fixed in code; Snipeline product IDs are URL-encoded. No user-controlled arbitrary URL proxy is present.
-- API-provided item names and IDs are escaped before insertion into generated markup; status messages use `textContent`.
-- Watchlist and history data stay in browser-local storage and are not sent to an application server.
-- External footer links opened in a new tab use `rel="noopener noreferrer"`.
-- The page uses semantic sections, labeled form controls, keyboard-operable shard rows, visible focus styling, live status announcements, and a text summary alongside the canvas chart.
-- The stylesheet includes responsive layouts and a reduced-motion preference.
-- The project remains dependency-free and compatible with static GitHub Pages hosting.
-
-## Automated validation
-
-The GitHub Actions workflow runs the market-data unit tests, JavaScript syntax checks, and static local-asset/inline-code checks. These checks do not exercise real network requests, browser CORS, DOM interactions, chart drawing, or responsive rendering.
-
-The latest source changes include tests for both provider parsers and malformed/empty payloads. The final Actions result for the latest commit must be checked before merging.
-
-## Remaining risks and manual checks
-
-1. **SkyAH CORS:** open the deployed page and confirm the browser can read `https://api.skyah.net/v1/bazaar.json`. A successful direct navigation to the URL does not prove that cross-origin `fetch()` is allowed.
-2. **Snipeline fallback:** if SkyAH fetch is blocked, confirm Snipeline requests still populate both historical sides and the score/Sell Offer comparison can become available.
-3. **Request limits:** the two-second interval is per app instance, not a shared IP-wide limiter. Multiple tabs or devices using the same public IP can increase the combined rate; watch for HTTP 429 and verify the retry delay.
-4. **Initial loading time:** Snipeline history is requested one product at a time. The first history load can take several minutes depending on the number of Bazaar shards and provider response times.
-5. **Local history:** SkyAH's three-day history exists only in that browser's local storage and accumulates only while the page is open. Clearing site data or switching devices resets it.
-6. Compare several live Highest Buy Order and Lowest Sell Offer values with in-game Bazaar listings.
-7. Exercise HTTP 404, 429 with both forms of `Retry-After`, 500, timeout, malformed JSON, empty provider data, and storage quota failures.
-8. Check desktop, tablet, narrow mobile, keyboard-only navigation, and screen-reader announcements.
-9. Verify the default 1.25% Bazaar tax against current in-game rules and the user's applicable reductions.
-10. Compare the opportunity score against actual fill behavior; it is a sorting heuristic, not a fill-probability or profitability prediction.
+1. Verify the deployed page can read the SkyAH endpoint from the GitHub Pages origin. Directly opening the API URL does not prove browser `fetch()` CORS access.
+2. Verify Snipeline history still loads when SkyAH is blocked or unavailable.
+3. Compare several live Highest Buy Order and InstaSell prices with in-game Bazaar listings.
+4. Test HTTP 404, 429 with both forms of `Retry-After`, 500, timeout, malformed JSON, empty history, and storage quota failures in a browser.
+5. Check desktop and narrow mobile layouts, keyboard navigation, and screen-reader announcements.
+6. Remember that Snipeline's two-second pacing is per app instance, not shared across tabs or devices behind the same IP.
 
 ## Conclusion
 
-No critical security flaw or reversal of the live Bazaar order-book sides was found in this source review. The provider field mappings match their published descriptions, Snipeline attribution is present, and request pacing has been made more conservative. The remaining release blockers are live SkyAH CORS verification, confirmation that Snipeline fallback works from the deployed origin, and successful validation of the latest branch commit. Keep PR #9 unmerged until those checks are complete.
+The source review found no reversal of the Hypixel order-book sides. The fixes in this audit address stale layout assumptions, misleading filter/sort behavior, zero-price sorting, potential historical-data loss, stale documentation, and unused code. Automated checks can confirm syntax, helper behavior, and local assets, but live provider access and browser interaction still require manual verification.

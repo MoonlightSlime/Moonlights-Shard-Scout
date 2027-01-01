@@ -36,6 +36,7 @@ const DEFAULT_HISTORY_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function recentHistoryWindow(samples, now = Date.now(), windowMs = DEFAULT_HISTORY_WINDOW_MS) {
   const cutoff = now - windowMs;
+  if (!Array.isArray(samples)) return [];
   return samples.filter((sample) =>
     Number.isFinite(sample?.t) && sample.t >= cutoff && sample.t <= now &&
     Number.isFinite(sample?.p) && sample.p > 0
@@ -59,12 +60,11 @@ export function timeWeightedAverage(samples, now = Date.now(), windowMs = DEFAUL
 }
 
 
-export function hasMinimumSamples(samples, minimum = 4) {
-  return Array.isArray(samples) && Number.isInteger(minimum) && minimum > 0 && samples.length >= minimum;
-}
-
 export function hasOpportunityScoreHistory(sellInstantSamples, currentBuyOrder) {
-  return Array.isArray(sellInstantSamples) && sellInstantSamples.length > 0 &&
+  return Array.isArray(sellInstantSamples) &&
+    sellInstantSamples.some((sample) =>
+      Number.isFinite(sample?.t) && Number.isFinite(sample?.p) && sample.p > 0
+    ) &&
     Number.isFinite(currentBuyOrder) && currentBuyOrder > 0;
 }
 
@@ -80,14 +80,20 @@ export function calculateOpportunityScore(discount, weeklyVolume, buyOrder, sell
 }
 
 
-export function parseSkyahBazaar(data) {
+// A 20% premium over the 30-day average earns 100; prices at or below average earn 0.
+export function calculateSellScore(premium) {
+  if (!Number.isFinite(premium)) return null;
+  return Math.max(0, Math.min(100, Math.round(premium * 500)));
+}
+
+export function parseSkyahBazaar(data, now = Date.now()) {
   if (!data || typeof data !== "object" || !data.products ||
       typeof data.products !== "object" || Array.isArray(data.products)) {
     throw new Error("SkyAH response did not contain Bazaar products");
   }
 
   const updated = Number(data.updated) * 1000;
-  if (!Number.isFinite(updated) || updated <= 0) {
+  if (!Number.isFinite(updated) || updated <= 0 || updated > now + 5 * 60 * 1000) {
     throw new Error("SkyAH response did not contain a valid update timestamp");
   }
 
@@ -107,6 +113,25 @@ export function parseSkyahBazaar(data) {
   }
 
   return { updated, products };
+}
+
+export function mergeSnipelineHistory(existingPoints, incomingPoints, now = Date.now(), windowMs = DEFAULT_HISTORY_WINDOW_MS) {
+  const cutoff = now - windowMs;
+  const merged = new Map();
+  const validPrice = (value) => Number.isFinite(value) && value > 0 ? value : null;
+
+  for (const point of [...(Array.isArray(existingPoints) ? existingPoints : []), ...(Array.isArray(incomingPoints) ? incomingPoints : [])]) {
+    if (!Array.isArray(point) || point.length < 3) continue;
+    const [timestamp, rawBuy, rawSell] = point;
+    if (!Number.isFinite(timestamp) || timestamp < cutoff || timestamp > now) continue;
+
+    const previous = merged.get(timestamp) ?? [timestamp, null, null];
+    const buy = validPrice(rawBuy) ?? previous[1];
+    const sell = validPrice(rawSell) ?? previous[2];
+    if (buy !== null || sell !== null) merged.set(timestamp, [timestamp, buy, sell]);
+  }
+
+  return [...merged.values()].sort((a, b) => a[0] - b[0]);
 }
 
 export function parseSnipelineBazaar(data, now = Date.now(), windowMs = DEFAULT_HISTORY_WINDOW_MS) {

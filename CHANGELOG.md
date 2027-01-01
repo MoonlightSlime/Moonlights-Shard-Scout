@@ -1,10 +1,25 @@
 # Changelog
 
+## [0.8.2] - 2026-12-31 — Sell timing score and audit fixes
+
+### Added
+- Add a Sell score that ranks shards by how far the current InstaSell price is above its 30-day historical average.
+- Reduce sorting to Best score, Lowest Buy Order, and Best time to sell.
+
+### Fixed
+- Correct dashboard layout, Buy Order sorting/filtering, zero-price handling, Snipeline history merging, history validation, and status messaging.
+- Remove unused calculations and redundant rendering, and update data-source and audit documentation.
+
+### Validation
+- Market-data tests, JavaScript syntax checks, and local HTML asset validation passed in GitHub Actions.
+
 ## [0.8.1] - 2026-12-31 — Simplified market view and scoring
 
 ### Changed
+- Limit sorting to Best score, Lowest Buy Order, and Best time to sell.
+- Add a Sell score from 0–100 based on the current InstaSell premium over its 30-day historical average; 20% above average reaches 100.
 - Show progress and queued states while Snipeline history loads.
-- Simplify the market table and shard details, use InstaSell Price wording, and show missing order prices as zero.
+- Simplify the market table and shard details, use Highest Buy Order wording, and show missing order prices as zero.
 - Use the presence of historical Sell Instantly data from SkyAH or Snipeline instead of requiring four observations before showing opportunity scores.
 - Correct the opportunity-score gap bonus so a wider positive gap can contribute the final 10 points, allowing the score to reach 100.
 
@@ -12,7 +27,7 @@
 ## [0.8.0] - 2026-12-31 — SkyAH history with Snipeline fallback
 
 ### Changed
-- Replace Skytrack historical price requests with SkyAH live Bazaar snapshots as the primary source and Snipeline hourly Bazaar history as a fallback.
+- Replace Skytrack historical price requests with combined SkyAH live Bazaar snapshots and Snipeline hourly Bazaar history.
 - Sample SkyAH's live best-order prices every 15 minutes and retain three days locally; cache Snipeline's hourly history for one hour.
 - Attribute Snipeline in the app footer and throttle its per-product requests to 30 per minute per app instance, below the published 100-per-minute per-IP limit.
 - Keep historical Buy Instantly and Sell Instantly sides consistent across both providers.
@@ -83,7 +98,7 @@ All notable user-facing changes to Shard Scout are documented here.
 - Kept current Hypixel best-order prices refreshing every 30 seconds, independently of five-minute Skytrack history refreshes.
 
 ### Fixed
-- Corrected Hypixel order-book sides: the Highest Buy Order is selected from `sell_summary`, and the Lowest Sell Offer is selected from `buy_summary`.
+- Corrected Hypixel order-book sides: the Highest Buy Order is selected from `sell_summary`, and the InstaSell is selected from `buy_summary`.
 - Corrected labels, table values, calculator defaults, filters, spread calculations, and recommendations to use the proper order-book sides.
 - Limited Skytrack history, averages, ranges, and charts to the latest 30 days. Historical Sell
   Instantly data informs the Buy Order-side trend, while Buy Instantly data informs the Sell Offer-
@@ -95,7 +110,7 @@ All notable user-facing changes to Shard Scout are documented here.
 ## [0.6.1] - 2026-12-15
 
 ### Changed
-- Replaced technical Bazaar wording in the interface with the in-game terms **Highest Buy Order**, **Lowest Sell Offer**, **Buy Instantly**, and **Sell Instantly**.
+- Replaced technical Bazaar wording in the interface with the in-game terms **Highest Buy Order**, **InstaSell**, **Buy Instantly**, and **Sell Instantly**.
 - Unified the interface typography with one font stack, six reusable text sizes, consistent weights, and shared color tokens.
 - Matched the price-history chart typography and colors to the rest of the interface.
 - Simplified the history and market-signal explanations without changing calculations or data sources.

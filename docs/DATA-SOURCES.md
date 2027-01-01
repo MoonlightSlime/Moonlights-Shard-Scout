@@ -4,7 +4,7 @@
 
 - Endpoint: `https://api.hypixel.net/v2/skyblock/bazaar`
 - Supplies current order-book summaries and weekly moving-volume fields for Bazaar products.
-- Hypixel's `buy_summary` contains sell offers (asks); the app selects the **lowest-priced** valid entry as the Lowest Sell Offer.
+- Hypixel's `buy_summary` contains sell offers (asks); the app selects the **lowest-priced** valid entry as the InstaSell.
 - Hypixel's `sell_summary` contains buy orders (bids); the app selects the **highest-priced** valid entry as the Highest Buy Order.
 - The app uses these best visible order prices, not `quick_status.sellPrice` or `quick_status.buyPrice`, which are weighted averages of the top 2% of orders.
 - Bazaar polling is limited to at least 60 seconds between requests. The app also reads `Cache-Control: max-age` when exposed by the response and waits longer when Hypixel specifies a longer cache period.
@@ -19,7 +19,7 @@
 
 ## Historical prices
 
-### Primary: SkyAH
+### SkyAH snapshots
 
 - API documentation: `https://skyah.net/api`
 - Live Bazaar endpoint: `https://api.skyah.net/v1/bazaar.json`
@@ -28,14 +28,14 @@
 - SkyAH's separate beta daily archive contains one-minute observations and five levels of each order-book side, but it is a compressed 15–18 MB daily file. Shard Scout does not download those large archives into visitors' browsers.
 - The live snapshot endpoint is attempted directly from the browser. If it fails (including a browser CORS failure), the app continues using Snipeline's history.
 
-### Backup: Snipeline
+### Snipeline hourly history
 
 - Developer documentation: `https://snipeline.net/developers`
 - Bazaar endpoint pattern: `https://snipeline.net/api/v1/bazaar/{product}?range=month`
 - Returns hourly averages for Buy Instantly (`insta_buy`) and Sell Instantly (`insta_sell`), oldest first, over the requested range.
 - The API permits browser requests from any origin, is free without a key, and has a limit of 100 requests per minute per IP. Shard Scout spaces requests at approximately one every two seconds (30 per minute per app instance) and refreshes cached history at most hourly.
 - Snipeline requires a visible link to `https://snipeline.net` wherever its data is displayed. The app provides this attribution in its footer.
-- Snipeline hourly averages are not exact historical best-order quotes. They are used as a fallback trend baseline when local SkyAH snapshots are unavailable or sparse.
+- Snipeline hourly averages are not exact historical best-order quotes. They complement the shorter local SkyAH snapshot history by supplying hourly observations between snapshots and a longer baseline.
 
 ### Combining the sources
 
@@ -48,8 +48,8 @@
 
 ## Signals and limitations
 
-- The opportunity score requires at least one valid historical Sell Instantly observation from SkyAH or Snipeline, plus a valid current Highest Buy Order. Current Hypixel order-book prices are never counted as historical observations. It compares the current price with the last-30-day time-weighted average, then considers weekly Bazaar volume and the current gap to the Lowest Sell Offer.
-- The Sell Offer comparison independently requires at least one valid historical Buy Instantly observation from either provider and a valid current Lowest Sell Offer.
+- The opportunity score requires at least one valid historical Sell Instantly observation from SkyAH or Snipeline, plus a valid current Highest Buy Order. Current Hypixel order-book prices are never counted as historical observations. It compares the current price with the last-30-day time-weighted average, then considers weekly Bazaar volume and the current gap to the InstaSell.
+- The Sell Offer comparison independently requires at least one valid historical Buy Instantly observation from either provider and a valid current InstaSell.
 - The opportunity score combines up to 65 points for historical discount, 25 for weekly volume, and 10 for the positive gap between current order targets; the gap component rewards wider potential margin and allows a full score of 100.
 - Weekly volume uses the higher of Hypixel's Buy Order and Sell Offer moving-week totals rather than adding both sides and potentially counting the same traded items twice.
 - Time-weighted averages weight each observation by the duration until the next observation. If there is no observation near the beginning of the 30-day window, the average covers only the observed portion; missing prices are not fabricated.
