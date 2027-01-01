@@ -80,6 +80,12 @@ export function calculateOpportunityScore(discount, weeklyVolume, buyOrder, sell
 }
 
 
+// A 20% premium over the 30-day average earns 100; prices at or below average earn 0.
+export function calculateSellScore(premium) {
+  if (!Number.isFinite(premium)) return null;
+  return Math.max(0, Math.min(100, Math.round(premium * 500)));
+}
+
 export function parseSkyahBazaar(data, now = Date.now()) {
   if (!data || typeof data !== "object" || !data.products ||
       typeof data.products !== "object" || Array.isArray(data.products)) {
