@@ -54,7 +54,7 @@
 - Document the app's read-only, no-key use of public endpoints and its per-browser cache limitation as a static GitHub Pages site.
 
 
-All notable user-facing changes to Shard Scout are documented here.
+## [Unreleased]\n\n### Changed\n- Rename Best score to Buy score and recalibrate both scores around each shard's historical price distribution, estimated after-tax margin, and weekly liquidity.\n\nAll notable user-facing changes to Shard Scout are documented here.
 
 ## [0.7.2] - 2026-12-29
 
