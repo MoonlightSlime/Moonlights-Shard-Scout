@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.8.2] - 2026-12-31 — Sell timing score and audit fixes
+
+### Added
+- Add a Sell score that ranks shards by how far the current InstaSell price is above its 30-day historical average.
+- Reduce sorting to Best score, Lowest Buy Order, and Best time to sell.
+
+### Fixed
+- Correct dashboard layout, Buy Order sorting/filtering, zero-price handling, Snipeline history merging, history validation, and status messaging.
+- Remove unused calculations and redundant rendering, and update data-source and audit documentation.
+
+### Validation
+- Market-data tests, JavaScript syntax checks, and local HTML asset validation passed in GitHub Actions.
+
 ## [0.8.1] - 2026-12-31 — Simplified market view and scoring
 
 ### Changed
