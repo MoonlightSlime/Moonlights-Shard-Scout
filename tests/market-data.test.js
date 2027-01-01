@@ -5,6 +5,7 @@ import {
   getLowestSellOffer,
   hasOpportunityScoreHistory,
   calculateOpportunityScore,
+  calculateSellScore,
   isShardProduct,
   recentHistoryWindow,
   parseSkyahBazaar,
@@ -68,6 +69,15 @@ test("time-weighted average safely handles empty and single-point histories", ()
   assert.equal(timeWeightedAverage([{ t: now - 1000, p: 12 }], now), 12);
 });
 
+
+test("sell score rewards only positive premiums over the historical average", () => {
+  assert.equal(calculateSellScore(-0.1), 0);
+  assert.equal(calculateSellScore(0), 0);
+  assert.equal(calculateSellScore(0.1), 50);
+  assert.equal(calculateSellScore(0.2), 100);
+  assert.equal(calculateSellScore(0.5), 100);
+  assert.equal(calculateSellScore(null), null);
+});
 
 test("opportunity score history accepts any valid provider history and a current Buy Order", () => {
   assert.equal(hasOpportunityScoreHistory([{ t: 1, p: 1 }], 10), true);
