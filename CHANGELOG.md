@@ -3,6 +3,8 @@
 ## [0.8.1] - 2026-12-31 — Simplified market view and scoring
 
 ### Changed
+- Limit sorting to Best score, Lowest Buy Order, and Best time to sell.
+- Add a Sell score from 0–100 based on the current InstaSell premium over its 30-day historical average; 20% above average reaches 100.
 - Show progress and queued states while Snipeline history loads.
 - Simplify the market table and shard details, use Highest Buy Order wording, and show missing order prices as zero.
 - Use the presence of historical Sell Instantly data from SkyAH or Snipeline instead of requiring four observations before showing opportunity scores.
