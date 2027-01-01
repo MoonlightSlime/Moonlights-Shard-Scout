@@ -62,28 +62,39 @@ export function timeWeightedAverage(samples, now = Date.now(), windowMs = DEFAUL
 
 export function hasOpportunityScoreHistory(sellInstantSamples, currentBuyOrder) {
   return Array.isArray(sellInstantSamples) &&
-    sellInstantSamples.some((sample) =>
+    sellInstantSamples.filter((sample) =>
       Number.isFinite(sample?.t) && Number.isFinite(sample?.p) && sample.p > 0
-    ) &&
+    ).length >= 4 &&
     Number.isFinite(currentBuyOrder) && currentBuyOrder > 0;
 }
 
-export function calculateOpportunityScore(discount, weeklyVolume, buyOrder, sellOffer) {
-  const price = Math.max(0, Math.min(65, discount * 180));
-  const liquidity = Math.min(25, Math.log10(1 + Math.max(0, weeklyVolume)) * 5);
-  const gap = sellOffer > 0 && sellOffer >= buyOrder
-    ? (sellOffer - buyOrder) / sellOffer
-    : 0;
-  // A wider positive gap represents more potential room between the order targets.
-  const spread = Math.min(10, gap * 50);
-  return Math.min(100, Math.max(0, Math.round(price + liquidity + spread)));
+function percentileRank(currentPrice, historicalPrices) {
+  const values = (Array.isArray(historicalPrices) ? historicalPrices : [])
+    .filter((price) => Number.isFinite(price) && price > 0)
+    .sort((a, b) => a - b);
+  if (values.length < 4 || !Number.isFinite(currentPrice) || currentPrice <= 0) return null;
+  const below = values.filter((price) => price < currentPrice).length;
+  const equal = values.filter((price) => price === currentPrice).length;
+  return (below + equal / 2) / values.length;
 }
 
+// Buy score: 50 price-position points, 30 estimated after-tax margin points, 20 liquidity points.
+export function calculateOpportunityScore(buyOrder, weeklyVolume, sellOffer, historicalSellInstantPrices) {
+  const rank = percentileRank(buyOrder, historicalSellInstantPrices);
+  if (rank === null) return null;
+  const priceScore = Math.max(0, Math.min(50, (0.5 - rank) / 0.4 * 50));
+  const afterTaxProceeds = Number.isFinite(sellOffer) && sellOffer > 0 ? sellOffer * 0.9875 : 0;
+  const margin = buyOrder > 0 ? (afterTaxProceeds - buyOrder) / buyOrder : 0;
+  const marginScore = Math.max(0, Math.min(30, margin * 150));
+  const liquidityScore = Math.min(20, Math.log10(1 + Math.max(0, weeklyVolume)) * 5);
+  return Math.round(priceScore + marginScore + liquidityScore);
+}
 
-// A 20% premium over the 30-day average earns 100; prices at or below average earn 0.
-export function calculateSellScore(premium) {
-  if (!Number.isFinite(premium)) return null;
-  return Math.max(0, Math.min(100, Math.round(premium * 500)));
+// Sell score maps a shard's own historical price percentile to a 0–100 ranking.
+export function calculateSellScore(currentPrice, historicalBuyInstantPrices) {
+  const rank = percentileRank(currentPrice, historicalBuyInstantPrices);
+  if (rank === null) return null;
+  return Math.max(0, Math.min(100, Math.round((rank - 0.5) / 0.45 * 100)));
 }
 
 export function parseSkyahBazaar(data, now = Date.now()) {

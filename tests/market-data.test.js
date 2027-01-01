@@ -70,30 +70,32 @@ test("time-weighted average safely handles empty and single-point histories", ()
 });
 
 
-test("sell score rewards only positive premiums over the historical average", () => {
-  assert.equal(calculateSellScore(-0.1), 0);
-  assert.equal(calculateSellScore(0), 0);
-  assert.equal(calculateSellScore(0.1), 50);
-  assert.equal(calculateSellScore(0.2), 100);
-  assert.equal(calculateSellScore(0.5), 100);
-  assert.equal(calculateSellScore(null), null);
+test("sell score uses the shard's historical percentile rather than a fixed premium", () => {
+  const history = [100, 110, 120, 130, 140, 150, 160, 170, 180, 190];
+  assert.equal(calculateSellScore(100, history), 0);
+  assert.equal(calculateSellScore(145, history), 0);
+  assert.equal(calculateSellScore(190, history), 100);
+  assert.equal(calculateSellScore(200, history), 100);
+  assert.equal(calculateSellScore(120, [100, 110, 120]), null);
+  assert.equal(calculateSellScore(0, history), null);
 });
 
-test("opportunity score history accepts any valid provider history and a current Buy Order", () => {
-  assert.equal(hasOpportunityScoreHistory([{ t: 1, p: 1 }], 10), true);
+test("buy score balances historical price position, after-tax margin, and liquidity", () => {
+  const history = [100, 110, 120, 130, 140, 150, 160, 170, 180, 190];
+  assert.equal(calculateOpportunityScore(100, 10000, 150, history), 100);
+  assert.equal(calculateOpportunityScore(150, 10000, 150, history), 20);
+  assert.equal(calculateOpportunityScore(100, 0, 0, history), 50);
+  assert.equal(calculateOpportunityScore(100, 1000, 150, [100, 110, 120]), null);
+});
+
+test("buy score requires four valid historical samples and a current Buy Order", () => {
+  const history = [{ t: 1, p: 100 }, { t: 2, p: 110 }, { t: 3, p: 120 }, { t: 4, p: 130 }];
+  assert.equal(hasOpportunityScoreHistory(history, 10), true);
+  assert.equal(hasOpportunityScoreHistory(history.slice(0, 3), 10), false);
   assert.equal(hasOpportunityScoreHistory([], 10), false);
-  assert.equal(hasOpportunityScoreHistory([{ t: 1, p: 1 }], 0), false);
   assert.equal(hasOpportunityScoreHistory(null, 10), false);
-  assert.equal(hasOpportunityScoreHistory([{ t: 1, p: 0 }], 10), false);
-  assert.equal(hasOpportunityScoreHistory([{ t: 1, p: 1 }], 0), false);
-});
-
-test("opportunity score can reach 100 when discount, liquidity, and order gap are all strong", () => {
-  assert.equal(calculateOpportunityScore(1, 100_000, 80, 100), 100);
-});
-
-test("opportunity score keeps the 90-point base when there is no positive order gap", () => {
-  assert.equal(calculateOpportunityScore(1, 100_000, 100, 100), 90);
+  assert.equal(hasOpportunityScoreHistory([{ t: 1, p: 0 }, ...history.slice(0, 3)], 10), false);
+  assert.equal(hasOpportunityScoreHistory(history, 0), false);
 });
 
 

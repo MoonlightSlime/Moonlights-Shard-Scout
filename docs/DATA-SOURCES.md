@@ -48,9 +48,9 @@
 
 ## Signals and limitations
 
-- The opportunity score requires at least one valid historical Sell Instantly observation from SkyAH or Snipeline, plus a valid current Highest Buy Order. Current Hypixel order-book prices are never counted as historical observations. It compares the current price with the last-30-day time-weighted average, then considers weekly Bazaar volume and the current gap to the InstaSell.
-- The Sell Offer comparison independently requires at least one valid historical Buy Instantly observation from either provider and a valid current InstaSell.
-- The opportunity score combines up to 65 points for historical discount, 25 for weekly volume, and 10 for the positive gap between current order targets; the gap component rewards wider potential margin and allows a full score of 100.
+- The Buy score requires at least four valid historical Sell Instantly observations from SkyAH or Snipeline, plus a valid current Highest Buy Order. Current Hypixel order-book prices are never counted as historical observations. It ranks the current Highest Buy Order within that shard's historical Sell Instantly price distribution, then adds estimated after-tax margin to the current InstaSell and a logarithmically scaled weekly-volume component.
+- The Sell score independently requires at least four valid historical Buy Instantly observations from either provider and a valid current InstaSell.
+- The Buy score combines up to 50 points for a low historical price percentile (full points at or below the 10th percentile), 30 for estimated after-tax margin (full points at 20% or more), and 20 for weekly volume (log-scaled). The Sell score maps the 50th historical percentile to 0 and the 95th percentile or higher to 100. Both use each shard's own price distribution rather than a universal coin or percentage threshold.
 - Weekly volume uses the higher of Hypixel's Buy Order and Sell Offer moving-week totals rather than adding both sides and potentially counting the same traded items twice.
 - Time-weighted averages weight each observation by the duration until the next observation. If there is no observation near the beginning of the 30-day window, the average covers only the observed portion; missing prices are not fabricated.
 - The score and Sell Offer labels are heuristics, not forecasts. They do not model queue position, fill time, future supply, price movement, or guaranteed profit.
