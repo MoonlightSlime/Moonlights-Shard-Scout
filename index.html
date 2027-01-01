@@ -54,7 +54,7 @@
         <div class="field">
           <label for="sort">Sort by</label>
           <select class="control" id="sort">
-            <option value="score">Best score</option>
+            <option value="score">Buy score</option>
             <option value="buyOrder">Lowest Buy Order</option>
             <option value="sellScore">Best time to sell</option>
           </select>
@@ -89,7 +89,7 @@
               <thead>
                 <tr>
                   <th>Shard</th>
-                  <th>Best score</th>
+                  <th>Buy score</th>
                   <th>Sell score</th>
                   <th>Highest Buy Order</th>
                   <th>InstaSell</th>
@@ -103,7 +103,7 @@
               </tbody>
             </table>
           </div>
-          <p class="market-hint tiny muted">Best score finds Buy Order opportunities. Sell score highlights shards whose current InstaSell is above its 30-day average; 100 means at least 20% above average.</p>
+          <p class="market-hint tiny muted">Buy score finds Buy Order opportunities. Sell score highlights shards whose current InstaSell is above its 30-day average; 100 means at least 20% above average.</p>
         </div>
 
         <aside class="panel detail" id="detail">
@@ -114,7 +114,7 @@
       <section class="panel help">
         <div class="panel-title"><h2>Quick guide</h2></div>
         <details><summary>Which prices should I use?</summary><p><b>Highest Buy Order</b> is the best current Buy Order. <b>InstaSell</b> is the cheapest current Sell Offer. These are patient order targets, not guaranteed instant-trade prices.</p></details>
-        <details><summary>What do the scores mean?</summary><p>Best score compares Highest Buy Order with its recent historical average, weekly Bazaar activity, and the gap to InstaSell. Sell score compares the current InstaSell with its 30-day average: prices at or below average score 0, while a price 20% or more above average scores 100. Both are sorting aids, not profit guarantees.</p></details>
+        <details><summary>What do the scores mean?</summary><p>Buy score compares Highest Buy Order with its recent historical average, weekly Bazaar activity, and the gap to InstaSell. Sell score compares the current InstaSell with its 30-day average: prices at or below average score 0, while a price 20% or more above average scores 100. Both are sorting aids, not profit guarantees.</p></details>
       </section>
     </main>
 
