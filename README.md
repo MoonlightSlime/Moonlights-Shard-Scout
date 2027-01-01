@@ -11,7 +11,7 @@ comparing recent 30-day price trends, and estimating potential profit.
 - Live Hypixel Bazaar prices for eligible shard products.
 - Highest Buy Order and InstaSell targets, refreshed from Hypixel no more often than once per 60 seconds, while respecting longer server cache instructions.
 - 30-day Bazaar history combining SkyAH best-order snapshots with Snipeline hourly averages.
-- Separate Best score and Sell score rankings: the first highlights Buy Order opportunities, while the second highlights shards whose current InstaSell is above its 30-day average.
+- Separate Buy score and Sell score rankings: Buy score balances historical price position, estimated after-tax margin, and weekly volume; Sell score ranks today's InstaSell against that shard's own historical price distribution.
 - Search, sorting, activity and price filters, and a persistent browser-local watchlist.
 - Simple per-shard price history and flip calculator.
 - Consistent dark interface with compact shard cards on narrow screens.
