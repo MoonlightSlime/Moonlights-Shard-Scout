@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.8.3] - 2027-01-01 — Recalibrated scoring
+
+### Changed
+- Rename Best score to Buy score.
+- Rework Buy score around historical price position, estimated after-tax margin, and weekly liquidity.
+- Rework Sell score to compare current InstaSell with each shard's historical price distribution.
+- Require four valid historical observations for both scores.
+
+### Fixed
+- Align score eligibility checks and regression tests with the four-observation minimum.
+
+
 ## [0.8.2] - 2026-12-31 — Sell timing score and audit fixes
 
 ### Added
