@@ -62,9 +62,9 @@ export function timeWeightedAverage(samples, now = Date.now(), windowMs = DEFAUL
 
 export function hasOpportunityScoreHistory(sellInstantSamples, currentBuyOrder) {
   return Array.isArray(sellInstantSamples) &&
-    sellInstantSamples.some((sample) =>
+    sellInstantSamples.filter((sample) =>
       Number.isFinite(sample?.t) && Number.isFinite(sample?.p) && sample.p > 0
-    ) &&
+    ).length >= 4 &&
     Number.isFinite(currentBuyOrder) && currentBuyOrder > 0;
 }
 
