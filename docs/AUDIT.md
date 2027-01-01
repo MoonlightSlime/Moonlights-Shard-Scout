@@ -37,9 +37,11 @@ This audit addressed several maintenance and correctness issues:
 - Historical data is local to each browser. It is not shared between visitors and SkyAH snapshots accumulate only while the page is open.
 
 ### Scoring and calculator
-- The opportunity score requires at least one valid historical Sell Instantly observation and a current positive Highest Buy Order. A zero current Buy Order correctly prevents a score.
-- The score combines historical discount, weekly volume, and the positive gap between current order targets. It is a sorting heuristic, not a fill or profit guarantee.
-- The Sell Offer comparison independently requires historical Buy Instantly data and a current positive InstaSell price.
+- Buy score requires at least four valid historical Sell Instantly observations and a current positive Highest Buy Order. It combines historical price position (50 points), estimated after-tax margin to the current InstaSell (30 points), and log-scaled weekly volume (20 points).
+- Historical price position gives full price points at or below the 10th percentile and zero at/above the median. This adapts to each shard's own price distribution instead of applying one fixed discount threshold to every item.
+- Estimated margin uses the current order targets and a 1.25% sale-tax assumption. It is a theoretical margin only; the order may not fill, and the current InstaSell is a Sell Offer target rather than a guaranteed exit.
+- Sell score requires at least four valid historical Buy Instantly observations and a current positive InstaSell price. It maps the 50th historical percentile to 0 and the 95th percentile or higher to 100.
+- Both scores are ranking heuristics, not forecasts. They do not model queue position, fill time, future supply, price movement, or guaranteed profit.
 - The calculator assumes the entered Buy Order and Sell Offer fill at their target prices, then subtracts the configured Bazaar tax. It does not model queue position, fill time, price movement, or other costs.
 
 ## Reliability and request behavior
